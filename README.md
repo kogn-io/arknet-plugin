@@ -75,9 +75,9 @@ silently off.
 
 An optional last step explains how to **name who writes**: the code of an
 actor from the project's own register, passed as the `actor` parameter of
-`submit` and kept for later sessions as one line in the routing block (see
-"Name who writes" under [MCP Tools](#mcp-tools)). It never guesses a code and
-never creates an actor for it.
+`submit` (see "Name who writes" under [MCP Tools](#mcp-tools)). It never
+guesses a code, never creates an actor for it and never writes the code into
+any file.
 
 Same dialogue discipline as `/arknet:req-interview`: one question at a time,
 each with the skill's own proposal attached (label from the repository name,
@@ -478,8 +478,9 @@ across all projects on the machine, one project per repository.
 
 The distribution file deliberately carries no `X-Arknet-Actor` header: an
 actor code only counts in the project that assigned it, so the skills pass
-it per call as the `actor` parameter of `submit` (see "Name who writes" under
-[MCP Tools](#mcp-tools); `/arknet:init` offers it).
+it per call as the `actor` parameter of `submit`, and only when the user
+names one in the session (see "Name who writes" under
+[MCP Tools](#mcp-tools)).
 
 ## Compatibility check
 
@@ -779,14 +780,15 @@ client software the MCP handshake named (`clientInfo`).
   of the project rejects the write.
 - No parameter means no actor: the write is applied, its entries carry no
   creator.
-- A code counts only in the project that assigned it. `/arknet:init` offers,
-  as an optional step, to pick the code once and keep it as one line in the
-  project's `CLAUDE.md` routing block, where every later session reads it;
-  the skills then pass it on each `submit`.
+- A code counts only in the project that assigned it. The skills pass it on
+  a `submit` only when the user has named a code in the running session; they
+  never ask for one, and the plugin never writes it into `CLAUDE.md` or any
+  other file. `/arknet:init` can look the code up as an optional step.
 - The server also reads an `X-Arknet-Actor` header (the parameter wins for
-  one call). The plugin does not use it: its `.mcp.json` applies to every
-  project, and carrying the header from a project-local configuration means
-  registering the daemon a second time -- two full tool sets in one session.
+  one call). That is a service option the plugin does not use: its
+  `.mcp.json` applies to every project, and carrying the header from a
+  project-local configuration means registering the daemon a second time --
+  two full tool sets in one session.
 - The code is self-reported and verified by nobody, like the anchor.
 
 ### Reading

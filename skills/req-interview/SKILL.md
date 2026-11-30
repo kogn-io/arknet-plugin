@@ -282,8 +282,8 @@ type never changes afterwards.
   into it.
 - **Who writes** -- `submit` takes an optional `actor` (an `ACTOR-n` code of
   this project's actor register) recorded on the history entries. Pass it
-  only when the project's `CLAUDE.md` routing block names one (`/arknet:init`
-  writes that line); never guess one.
+  only when the user has named a code in this session; never guess one and
+  never ask for one -- without it the write simply carries no actor.
 
 A minimal document, a term and a requirement using it:
 

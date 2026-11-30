@@ -126,8 +126,7 @@ Rules for writing it:
   after this skill; the two write different things and never need an order.
 - **Idempotent.** The `<!-- arknet:init -->` / `<!-- /arknet:init -->` pair is
   there so a later run can *recognise* the block: on re-run, replace
-  everything between the markers in place instead of appending a second copy
-  -- keeping the `actor` line of step 4, if the block carries one.
+  everything between the markers in place instead of appending a second copy.
   If the markers are absent, append the block at the end of the file.
 - **Nothing that the store already holds** goes in: no label, no languages,
   no anchor path, no description. A copy of a stored field drifts from the
@@ -154,23 +153,13 @@ anything else.
   `arkact:Actor` and propose one from what the user says (the user, a named
   agent). **Never guess a code, and never create an actor just to have one to
   name.** If the register is empty or nothing fits, say so and skip the step.
-- It travels as the `actor` parameter of `submit`, on every call that should
-  carry it. The value is self-reported and verified by nobody, like the
-  anchor.
-- **Where the code is kept for later sessions:** once the user confirms a
-  code, add one line inside the routing block of step 3, just before the
-  closing marker:
-
-  ```markdown
-  Writes through `submit` in this project pass `actor` `ACTOR-3`.
-  ```
-
-  This is the one addition the block takes beyond its verbatim text: the
-  choice of writer is not a field of any stored resource, so it copies
-  nothing the store holds, and the code is never reassigned, so the line
-  cannot come to name a different actor. On a re-run, step 3 keeps this
-  line when it replaces the block. Show the user the line and the file
-  before writing it.
+- It travels as the `actor` parameter of `submit`. The value is self-reported
+  and verified by nobody, like the anchor.
+- **Nothing is written down.** Tell the user the code; do not write it into
+  `CLAUDE.md`, the routing block of step 3 or any other file. The skills pass
+  `actor` on a `submit` only when the user names a code in the running
+  session, and never ask for one -- a run without a dialogue partner cannot
+  answer.
 - **No header, no second server entry.** Do not put an `X-Arknet-Actor`
   header into the plugin's own `.mcp.json` -- a code counts only in the
   project that assigned it -- and do not register the daemon a second time in
@@ -183,8 +172,7 @@ anything else.
 Safe by design, and the normal way to fix an incomplete registration: step 1
 reports the resolved project instead of registering anything, step 2 becomes
 a `project_update` offer for the fields still empty, step 3 replaces the
-marked block with the current wording (keeping its `actor` line). Nothing is
-duplicated and nothing is
+marked block with the current wording. Nothing is duplicated and nothing is
 overwritten outside the markers.
 
 ## Scope boundary
