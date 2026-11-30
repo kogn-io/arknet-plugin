@@ -87,10 +87,8 @@ checked later.
 | `adr_check` | Mechanical | The whole decision corpus, checked for what is mechanically decidable: `Facts` (a date on a decision not taken, no consequence or considered option recorded, nothing `CHOSEN` on a taken decision, a decision addressing no requirement and affecting no context, an `ADR-n` in the prose the project does not hold or no edge backs) and `Suspicions` (tracker references, address/port literals, status prose, near-identical titles). Names its own not-checked list in its output. |
 | `store_check` | Mechanical | The stored model against what the project declares about itself, across four checks: the maintained-language set, role/term name duplicates, main-flow use-case steps no acceptance criterion stands behind (extension steps out of scope), and orphaned artifacts (`ORPHAN`) -- requirements no use case realises, glossary terms never referenced, a term named in text without the backing edge, and constraints nothing is bound by. The mention check inside `ORPHAN` matches on word boundaries without stemming, so it also surfaces an everyday word used in its ordinary sense; read those hits as candidates, not findings on par with the rest. |
 | `trace_matrix` | Mechanical | Per requirement: which terms it uses, which use case(s) realise it. |
-| `adr_list`, `adr_get` | Reader | The decision corpus for the ADR reviewer -- the list for the overview, `adr_get` for each record's full text. |
-| `req_list`, `req_get`, `constraint_list`, `constraint_get`, `uc_list`, `uc_get`, `term_list`, `term_get` | Reader | Requirements, constraints, use cases and glossary terms, in full, for their reviewers. The use-case reviewer reads each record through `uc_get` -- the only call carrying the trigger, pre-/postcondition, role and per-step `realises` fields its checklist asks about, so the listing does not replace it. `uc_list`'s `withSteps` serves the readers that work from use cases as *material* rather than as the resource under review: the Bounded Context and context-relationship ones, which call no `uc_get` at all. |
-| `bc_list`, `bc_get` | Reader | Every Bounded Context, each with its recorded `ContextRelationship` edges shown inline by both calls -- the same read serves the Bounded Context reviewer and the context-relationship one. |
-| `actor_list`, `actor_get`, `role_list`, `role_get` | Reader | Every actor and role in full, for their reviewers. |
+| `resource_list` | Reader | The inventory of one resource type, one line per resource (code, label, status), by `type`: `arkarch:ADR`, `arkreq:Requirement`, `arkreq:Constraint`, `arkreq:UseCase`, `skos:Concept`, `arkddd:BoundedContext`, `arkddd:ContextRelationship`, `arkact:Actor`, `arkact:Role` -- an abstract class lists all its concrete types. With `full: true` each resource is rendered as `resource_get` renders it, a limited number per call (the answer names the offset to continue from); that is how the readers working from use cases as *material* rather than as the resource under review -- the Bounded Context and context-relationship ones -- get the steps and extensions, and how the context-relationship reader sees each relationship's `upstream`, `downstream` and type, which the compact line does not show. |
+| `resource_get` | Reader | Each record in full, for its reviewer: every field in the order `describe` lists them, the children in order (acceptance criteria, use-case steps and extensions, consequences, considered options), the outgoing edges with code and label, and the incoming edges -- for a Bounded Context, every `ContextRelationship` naming it. Up to 50 handles per call. The use-case reviewer reads each record this way: the compact listing carries none of the trigger, pre-/postcondition, role and per-step `realises` fields its checklist asks about. |
 | `role_usecase_matrix`, `term_cooccurrence` | Reader | Raw bipartite/co-occurrence data. The Bounded Context reader works from both; the role reviewer works from the matrix, which also reports per actor which roles it occupies. |
 | `impact_analysis` | Reader | What a resource pulls with it -- used to weigh a finding, never to act on one. |
 | `text_search` | Reader | Substring search over every literal in the project, regardless of any edge -- finds a prose mention `store_check`'s `ORPHAN` hint list or `impact_analysis`'s edge-walk cannot see (e.g. a term or requirement named in an ADR's consequences, or a use case's extensions, with no backing link). Use it to check a suspicious wording (a near-identical title `adr_check` flagged, a renamed term) against the rest of the store; a hit is a candidate for the relevant reviewer, not a finding of its own. |
@@ -101,9 +99,11 @@ Read-only, all of them. No tool this skill calls changes anything.
 
 ### 1. Establish the scope
 
-Resolve the project (see "Which project"). Then read the inventory -- `adr_list`,
-`req_list`, `constraint_list`, `uc_list`, `term_list`, `bc_list`, `actor_list`,
-`role_list` -- and write down the count per resource type. That inventory is what
+Resolve the project (see "Which project"). Then read the inventory --
+`resource_list` once per resource type: `arkarch:ADR`, `arkreq:Requirement`,
+`arkreq:Constraint`, `arkreq:UseCase`, `skos:Concept`,
+`arkddd:BoundedContext`, `arkddd:ContextRelationship`, `arkact:Actor`,
+`arkact:Role` -- and write down the count per resource type. That inventory is what
 the coverage table is checked against at the end: a type that has resources but
 no reviewer produced a row is a gap in the report, not an absence of findings.
 

@@ -1,5 +1,5 @@
 ---
-description: "Relentless requirements-interview skill -- elicits FR/NFR/Constraint (req_add/constraint_add), use cases (uc_add) and glossary terms (term_add) in dialogue, until a shared, testable understanding is reached, and only then writes it in. Two entry points: greenfield (an idea/wish from the user -> interview) and brownfield (an existing project, already registered via /arknet:init, is interrogated -- code delivers questions, never answers: 'was this intentional, grown, or accidental?'). A third mode, autonomous, replaces the interview with a reasoned, marked-as-assumption decision wherever a question would otherwise be asked, for a run given a finished document and nobody to ask -- checklists and marking convention in `references/autonomous.md`, kept off the main protocol. Trigger (also DE, since the user may phrase it in German): /arknet:req-interview, 'elicit a requirement', 'new requirement/constraint/use case/glossary term', 'interview me about X', 'interrogate the existing codebase', 'review the requirements/use cases/glossary relentlessly', 'are the requirements complete/consistent', 'review the actors and roles', 'model this from this document, nobody to ask', 'run this autonomously, no dialogue partner'; DE: 'erhebe ein Requirement', 'neue Anforderung', 'pruefe die Requirements unerbittlich', 'review die Actors und Rollen', 'modelliere das autonom aus diesem Dokument', 'kein Rueckkanal', 'niemand zum Fragen da'. Actors and roles are elicited here, so their review checklists live here too -- there is no separate actor/role skill, and /arknet:store-review runs these checklists for those two types. NOT for HOW/architecture (use /arknet:adr for that), NOT for registering the project itself or writing its CLAUDE.md routing block ('attach this project to arknet' -- that is /arknet:init, which runs first), not for plain listing without an interview (use req_list/uc_list/term_list directly for that)."
+description: "Relentless requirements-interview skill -- elicits FR/NFR/Constraint, use cases and glossary terms in dialogue and writes them as arknet store resources (describe/submit), until a shared, testable understanding is reached, and only then writes it in. Two entry points: greenfield (an idea/wish from the user -> interview) and brownfield (an existing project, already registered via /arknet:init, is interrogated -- code delivers questions, never answers: 'was this intentional, grown, or accidental?'). A third mode, autonomous, replaces the interview with a reasoned, marked-as-assumption decision wherever a question would otherwise be asked, for a run given a finished document and nobody to ask -- checklists and marking convention in `references/autonomous.md`, kept off the main protocol. Trigger (also DE, since the user may phrase it in German): /arknet:req-interview, 'elicit a requirement', 'new requirement/constraint/use case/glossary term', 'interview me about X', 'interrogate the existing codebase', 'review the requirements/use cases/glossary relentlessly', 'are the requirements complete/consistent', 'review the actors and roles', 'model this from this document, nobody to ask', 'run this autonomously, no dialogue partner'; DE: 'erhebe ein Requirement', 'neue Anforderung', 'pruefe die Requirements unerbittlich', 'review die Actors und Rollen', 'modelliere das autonom aus diesem Dokument', 'kein Rueckkanal', 'niemand zum Fragen da'. Actors and roles are elicited here, so their review checklists live here too -- there is no separate actor/role skill, and /arknet:store-review runs these checklists for those two types. NOT for HOW/architecture (use /arknet:adr for that), NOT for registering the project itself or writing its CLAUDE.md routing block ('attach this project to arknet' -- that is /arknet:init, which runs first), not for plain listing without an interview (use resource_list/resource_get directly for that)."
 ---
 
 # /arknet:req-interview -- Elicit Requirements, Use Cases and Glossary
@@ -11,89 +11,78 @@ glossary terms that together form a sensible system. Not technology/architecture
 (that is the ADRs' job, see `/arknet:adr`) -- except where a technical fact
 helps you judge **functional intent**.
 
-Writes against arknet's store tools, not against markdown tables -- `req_add`/
-`constraint_add`/`uc_add`/`term_add` instead of lines in a file.
+Writes against arknet's store, not against markdown tables -- a `submit`
+document creating a requirement, constraint, use case or term instead of
+lines in a file, read back with `resource_list`/`resource_get`.
 
 ## Language
 
 - **Conversation follows the user** -- do not force a fixed language.
-- **Artifacts follow the store, not the conversation.** Read `req_list`/
-  `uc_list`/`term_list` before writing: whatever language the existing entries
-  use is the language of the ones you add. `title`, `description`, `label`,
-  use-case text all follow it, even if the conversation ran in another
-  language. A store split across two languages is a defect in itself -- do
-  not be the one who starts the split. Read those lists under the language
-  you are keeping (`displayLocale`) and read their `[fallback: ...]` tags: a
-  tagged line is an entry **missing** in that language, not one written in
-  it. Untagged is the only proof of a real entry -- without the tag a gap and
-  a translation look the same.
+- **Artifacts follow the store, not the conversation.** Read the existing
+  requirements, use cases and terms (`resource_list` with `type`
+  `arkreq:Requirement`, `arkreq:UseCase`, `skos:Concept`) before writing:
+  whatever language the existing entries use is the language of the ones you
+  add. Title, description, label and use-case text all follow it, even if the
+  conversation ran in another language. A store split across two languages
+  is a defect in itself -- do not be the one who starts the split. Read those
+  listings under the language you are keeping (`displayLocale`) and read
+  their `[fallback: ...]` tags: a tagged line is an entry whose label is
+  **missing** in that language, not one written in it. Untagged is the only
+  proof of a real entry -- without the tag a gap and a translation look the
+  same. `resource_get` with `allLanguages: true` shows every language a field
+  carries when the label alone does not settle it.
 - **Empty store** -- use the language the domain speaks, which is the user's,
   not necessarily the interview's. Settle it once at the start and say which
   you picked, rather than deciding it again per entry.
-- **Never translate a ubiquitous-language term.** A glossary `label` is the
-  word the business actually uses. If they say "Vorgangsakte", that is the
-  label, even when the interview runs in English -- translating it invents a
-  second vocabulary, which is precisely what a glossary exists to prevent.
-- **A second language never translates a term's `label`, but the store still
+- **Never translate a ubiquitous-language term.** A glossary label
+  (`skos:prefLabel`) is the word the business actually uses. If they say
+  "Vorgangsakte", that is the label, even when the interview runs in
+  English -- translating it invents a second vocabulary, which is precisely
+  what a glossary exists to prevent.
+- **A second language never translates a term's label, but the store still
   needs the word written under the second tag.** A term's label is the same
-  word under every language tag it carries -- `definition` is genuinely
-  restated in translation, while `label` is restated verbatim: the identical
-  word, passed again via `term_update(label=<that word>,
-  language=<second tag>)`. Skip that call and the literal simply is not
-  there yet -- `term_list`/`term_get` then mark the term `[fallback: ...]`
-  in the second language even though its `definition` is already
-  translated. A *different* word in that second `label` write is the second
-  vocabulary the rule above forbids -- a reader seeing `Anker`/`Anchor`
-  cannot tell whether that is one term or two, and mention detection
-  resolves a term through one label at a time, so prose naming it in the
-  other language stays unlinked. This is the one exception to the restate
-  rule below, which governs prose fields (`title`, `description`, use-case
-  text) only: the *word* stays unchanged where prose would be reworded, but
-  the write under the new tag is not skipped.
-- **One write call carries one language tag**, across every write tool
-  (`req_`, `constraint_`, `term_`, `uc_`, `role_`). A second language
-  therefore takes a second call: create it in the first language, then
-  restate it under the second via the matching `*_update`. A term's `label`
-  takes a *third* call of its own, not none -- see the rule above:
-  translating a term into a second language is `term_add`, then
-  `term_update(definition=...)`, then `term_update(label=<same word>)`, the
-  last two both under the second `language`. That is a decision for the whole
-  store, not for a single entry
-  (see the split rule above), so settle it with the user before writing the
-  second variant. Two silent failure modes live there, both from omitting
-  `language`, which falls the call back to the project's
-  default tag: identical text under that tag returns without error and
-  writes nothing, and *differing* text replaces the default-language literal
-  instead of adding a second variant -- the first language is then gone,
-  without an error. Name the `language` whenever the point of the call *is*
-  the language.
-- **A correction under one language reports which language it left behind.**
-  In a project that maintains more than one language, every `*_update` that
-  writes a multilingual field (`req_`, `constraint_`, `term_`, `uc_`,
-  `role_`, `project_`, and `adr_update`, see `/arknet:adr`) appends a
-  `Possibly stale translations` block naming the maintained language this
-  call did **not** write and the fields that carry it. It never blocks, and
-  it arrives *after* the formatted result -- which is exactly why it gets
-  skimmed past as noise. Act on it: repeat the same call under the named
-  language, while the corrected wording is still in front of you. What the
-  block does **not** claim is that the other variant is wrong or older: the
-  store records one revision per *resource*, never one per literal, so no
-  timestamp attaches to a single language variant. All it knows is that some
-  earlier call wrote it.
-- **The block's silence is not a clean bill of health.** It is defined to
-  stay quiet in two cases that look alike from the outside. A write that
-  *adds* a language the field did not carry before is a **translation**, the
-  second half of the two-call workflow above, and leaves nothing behind. A
-  field that does not carry the other language at all is a **gap**, not a
-  stale variant -- that is what `store_check`'s `LANGUAGE` check reports,
-  and it needs the project's declared `languages` set to report anything at
-  all. Two more fields stay out of it: a term's `label`, because a
-  `term_update` renaming it without a `language` rewrites every tag at once,
-  and a list a call *removes* from in the same
-  breath (`removeAcceptanceCriterionPositions`, `removeMainStepPositions`) --
-  a removal can take the last carrier of a language with it, so the block
-  says nothing about that list rather than describe a state the call no
-  longer left.
+  word under every language tag it carries -- `skos:definition` is genuinely
+  restated in translation, while `skos:prefLabel` is restated verbatim: the
+  identical word, written again as a literal under the second tag. Leave that
+  literal out and it simply is not there yet -- the listings then mark the
+  term `[fallback: ...]` in the second language even though its definition
+  is already translated. A *different* word under the second tag is the
+  second vocabulary the rule above forbids, and the store rejects it (one
+  word under every language tag is a shape rule) -- a reader seeing
+  `Anker`/`Anchor` could not tell whether that is one term or two, and
+  mention detection resolves a term through one label at a time, so prose
+  naming it in the other language would stay unlinked. This is the one
+  exception to the restate rule below, which governs prose fields (title,
+  description, use-case text) only: the *word* stays unchanged where prose
+  would be reworded, but the literal under the new tag is not skipped.
+- **Every text literal carries its own language tag** (`"Order"@en`). There
+  is no language argument and no fallback to the project's default: an
+  untagged literal in a multilingual field is rejected. A second language is
+  a second literal under its own tag -- in the same `arkres:Create`, or later
+  in an `arkres:Update` whose `arkres:set` names the field with the new tag.
+  A tagged value replaces only the literal under that tag; every other
+  language variant survives untouched. Translating a term is therefore one
+  `arkres:Update` setting `skos:definition` *and* `skos:prefLabel` (the same
+  word) under the second tag. Going bilingual is a decision for the whole
+  store, not for a single entry (see the split rule above), so settle it with
+  the user before writing the second variant. The one silent failure mode
+  left is the wrong tag: a value under a tag the field already carries
+  replaces that variant, without an error -- check the tag whenever the
+  point of the write *is* the language.
+- **A correction under one language leaves the other one as it was -- and
+  nothing tells you.** `submit` does not report which maintained language a
+  write left behind. In a project that maintains more than one language,
+  correct every language in the same document while the corrected wording is
+  in front of you, or read the field first (`resource_get` with
+  `allLanguages: true`) and decide whether the other variant needs the same
+  correction. A field that does not carry a maintained language at all is a
+  **gap**, not a stale variant -- that is what `store_check`'s `LANGUAGE`
+  check reports, and it needs the project's declared `languages` set to
+  report anything at all. Renaming a term is a document that sets
+  `skos:prefLabel` under every tag the term carries, since the one-word rule
+  rejects a rename that leaves one tag behind. Removing a child
+  (`arkres:RemoveFrom` on an acceptance criterion or a step) takes every
+  language variant of it along.
 
 ## Two entry points, one protocol
 
@@ -117,12 +106,13 @@ them) and terms, then requirements, then use cases (see "Writing it in"
 below).
 **Roles** are no exception to the elicitation order -- the function that
 drives a use case surfaces with the use case itself, like any glossary
-term -- only to the write order: it has to exist (`role_add`) before
-`uc_add`, because the tool resolves `primaryRole`/`supportingRoles` against
-the role register. A role is its own resource, not a glossary term (see
-"Actor vs. role" below) -- naming it does not, by itself, put a word into
-the glossary. **Actors** (the carriers a role may be filled by) follow the
-same write-before-use rule only when a role is created already filled
+term -- only to the write order: it has to exist before the use case that
+names it, because the store resolves `primaryRole`/`supportingRole` against
+the role register and rejects an edge to a missing role. A role is its own
+resource, not a glossary term (see "Actor vs. role" below) -- naming it does
+not, by itself, put a word into the glossary. **Actors** (the carriers a
+role may be filled by) follow the same write-before-use rule only when a
+role is created already filled
 (`filledBy`); an unfilled role is a complete, valid use-case driver on its
 own. Every other term surfaces in a concrete use case's goal or steps and
 is written from there. A glossary round pulled forward -- terms proposed in
@@ -159,14 +149,14 @@ signals conflict, trust this order:
    entry point is usually visible right there (caller, auth context,
    trigger) -- recognise both in the same pass, then ask which *function*
    is acting, not only who the caller happens to be (see "Actor vs. role"
-   below). The *write* order stays unchanged though: `role_add` before
-   `uc_add`, because the tool resolves `primaryRole`/`supportingRoles`
+   below). The *write* order stays unchanged though: the role before the
+   use case, because the store resolves `primaryRole`/`supportingRole`
    against the role register (see "Ordering consequence" below). The actor
    behind that role -- if one is already known -- is a separate, optional
    fact (`filledBy`), not a precondition for writing the use case. When
    the actor/role/boundary question is genuinely open, do not debate it
-   before a draft exists: sketch the use case with `scope`, `primaryRole`
-   and `supportingRoles` filled in as a proposal and let the user correct
+   before a draft exists: sketch the use case with design scope, primary
+   role and supporting roles filled in as a proposal and let the user correct
    the draft (see "Shape questions are asked at a draft" in the
    interrogation protocol below).
 4. **Vocabulary beyond roles and actors surfaces in context**, as terms
@@ -213,7 +203,7 @@ convention on their own, compact, for exactly this case.
 ## Context discipline -- read, don't guess
 
 - **Existing requirements/use cases/terms are the given baseline, not a
-  cage.** Read `req_list`, `uc_list`, `term_list` before every interview and
+  cage.** Read them (`resource_list` per type) before every interview and
   treat them as current truth -- *but the user may change, re-scope or drop
   any of it at any time.* When new intent contradicts an existing
   requirement, surface the conflict and let the user decide; do not silently
@@ -226,14 +216,83 @@ convention on their own, compact, for exactly this case.
 
 ## The artifacts and their tools
 
-| Artifact | Create | Read | Change |
+No artifact has tools of its own. Every write is one `submit` of a Turtle
+document of activities; every read goes through `resource_list`/
+`resource_get` (plus `text_search` for a substring over every literal).
+`describe <type>` is the schema: the fields with cardinality, the edges, the
+children a type owns, its rules and status transitions, and a runnable
+example document. Call it before writing a document for a type you have not
+written yet in this session -- this skill does not repeat its field lists.
+
+| Artifact | Resource type (create one of these) | Code | Notes |
 |---|---|---|---|
-| Requirement (FR/NFR) | `req_add` (also takes `usesTermCodes` at creation) | `req_get`, `req_list` (both `displayLocale?`) | `req_set_status`, `req_link_term`/`req_unlink_term`, `req_link_constraint`/`req_unlink_constraint`, `req_update`, `req_delete` (whole resource, acceptance criteria included; status is not consulted -- an `ACCEPTED` requirement deletes like a `PROPOSED` one; refused while a decision, a use case, a use-case step or another requirement still points at it) |
-| Constraint (TECHNICAL/BUSINESS/REGULATORY) | `constraint_add` | `constraint_get`, `constraint_list` (both `displayLocale?`) | `constraint_update` (title/statement -- not the type or the code that follows from it), `constraint_delete` (whole resource; refused while a requirement or use case still references it via `constrainedBy`) |
-| Use case | `uc_add` (also takes `usesTermCodes` at creation) | `uc_get`, `uc_list` (both `displayLocale?`; `uc_list` also takes `withSteps`, off by default -- on, it adds every use case's numbered main flow and extensions to the listing, still without the trigger/pre-/postcondition/role fields and the per-step `realises` labels that stay exclusive to `uc_get`) | `uc_update` (title/goal/scope/trigger/pre-post-condition, extensions wholesale, step *text* by position, step `realises` by position (wholesale replace, empty clears), `primaryRole` (replaces, cannot be cleared), `supportingRoles` (wholesale replace, empty clears) -- not step structure), `uc_link_term`/`uc_unlink_term`, `uc_link_constraint`/`uc_unlink_constraint`, `uc_delete` (whole resource, flow steps included; refused while another use case includes or extends it) |
-| Glossary term | `term_add` | `term_get`, `term_list` (both `displayLocale?`) | `term_update`, `term_delete` (whole resource; refused while a requirement, use case, ADR, bounded context or another term's `broader`/`related` still references it) |
-| Actor | `actor_add` | `actor_get`, `actor_list` (both `displayLocale?`) | `actor_update` (name/description, or either in a further language -- not the type or the code that follows from it), `actor_delete` (whole resource; refused while a role's `filledBy` still lists it) |
-| Role | `role_add` | `role_get`, `role_list` (both `displayLocale?`) | `role_update` (name/description/`filledBy` -- not the code), `role_delete` (whole resource) |
+| Requirement | `arkreq:FunctionalRequirement`, `arkreq:NonFunctionalRequirement` | `FR-n`/`NFR-n` | Status `Proposed` <-> `Accepted`; deletable in both |
+| Constraint | `arkreq:TechnicalConstraint`, `arkreq:BusinessConstraint`, `arkreq:RegulatoryConstraint` | `TCON-n`/`BCON-n`/`RCON-n` | No status |
+| Use case | `arkreq:UseCase` | `UCn` | No status |
+| Glossary term | `skos:Concept` | `TERM-n` | |
+| Actor | `arkact:HumanActor`, `arkact:SystemActor`, `arkact:LegalActor`, `arkact:GroupActor` | `ACTOR-n` | |
+| Role | `arkact:Role` | `ROLE-n` | Own counter, independent of `ACTOR-n` |
+
+The abstract classes `arkreq:Requirement`, `arkreq:Constraint` and
+`arkact:Actor` work as the `type` of `resource_list` and `text_search`
+(subtypes included), but a create always names one concrete type, and that
+type never changes afterwards.
+
+### Writing through `submit`
+
+- **The activities.** `arkres:Create` (the new resource as a blank node with
+  its type and fields; the store mints its IRI and code), `arkres:Update`
+  (`arkres:set` replaces a field's values -- a tagged literal only its own
+  language -- `arkres:clear` empties a field), `arkres:AddTo`/
+  `arkres:RemoveFrom` (one value or child of a multi-valued field: an edge
+  to a term or constraint, an acceptance criterion, a step), `arkres:UpdateIn`
+  (one child changed in place, named by field and position) and
+  `arkres:Delete`. An existing resource is named by its code as a relative
+  IRI (`<FR-12>`, `<TERM-4>`); the prefixes `describe` lists need no
+  declaration.
+- **All or nothing.** A document is applied in one transaction. The answer
+  lists every created, updated and deleted resource with IRI and code; a
+  rejection names what failed and changes nothing. Several related
+  resources -- a term and the requirement that uses it, a requirement in
+  two languages -- can go into one document.
+- **References must resolve.** An edge to a resource that does not exist,
+  or to one of the wrong type (a term where a role is expected), is
+  rejected, never silently created. A field `describe` does not list for the
+  type is rejected too.
+- **Linking is not idempotent.** `arkres:AddTo` of a value the field already
+  holds -- a term already used, a constraint already linked, an occupant
+  already filling the role -- is rejected (`already holds`). Read the
+  resource first (`resource_get`) rather than adding blind.
+- **Children.** Acceptance criteria, main steps and extensions are children
+  their resource owns, ordered by position. `arkres:AddTo` adds one,
+  `arkres:UpdateIn` corrects one in place (it keeps its IRI and position; a
+  tagged value replaces only its language), `arkres:RemoveFrom` drops one by
+  position, with every language variant -- positions count in the state
+  before the document, and the survivors are renumbered gap-free. A required
+  list cannot be emptied (a requirement keeps at least one criterion, a use
+  case at least one main step).
+- **Delete** (`arkres:Delete`) removes the whole resource, children
+  included. It is rejected while another resource still points at it -- the
+  rejection names which; remove those edges first, in the same document if
+  you like. The code stays taken, so it never later names a different
+  resource. A resource that merely drifted is corrected with an update,
+  never deleted and re-created -- re-creating loses the code and every link
+  into it.
+- **Who writes** -- `submit` takes an optional `actor` (an `ACTOR-n` code of
+  this project's actor register) recorded on the history entries. Pass it
+  only when it is known (`/arknet:init` sets it up per project); never guess
+  one.
+
+A minimal document, a term and a requirement using it:
+
+```turtle
+[] a arkres:Create ; arkres:object _:t .
+_:t a skos:Concept ; skos:prefLabel "Order"@en ;
+    skos:definition "A customer's binding request to buy."@en .
+
+[] a arkres:AddTo ; arkres:object <FR-3> ;
+   arkres:field arkreq:usesTerm ; arkres:value _:t .
+```
 
 ### Actor vs. role: which resource applies
 
@@ -242,26 +301,25 @@ register -- keep them apart:
 
 - **Actor** -- the *carrier*: someone or something that exists whether or
   not this project ever models it. A person, an organisation, a piece of
-  software. Rigid: a person does not stop being a person. Register with
-  `actor_add`.
+  software. Rigid: a person does not stop being a person. Created as one of
+  the four actor types.
 - **Role** -- the *function*: a named capacity in which a carrier acts or
   holds an interest, defined independently of who currently fills it.
   Anti-rigid: it exists only while occupied, and a functional designation
   (never a proper name) -- "Requirements Engineer" stays a role whoever
-  fills it this year. Register with `role_add`; occupy it (optionally) via
-  `filledBy`.
+  fills it this year. Created as `arkact:Role`; occupied (optionally) via
+  `arkact:filledBy`.
 
 **When capturing a use case, ask which *function* drives it, not which
-carrier does.** `uc_add`/`uc_update` bind to a role (`primaryRole`,
-`supportingRoles`), never to an actor directly -- the tool itself
-enforces the distinction (see "Ordering consequence" below). A role may
-stay unfilled; do not force an actor into existence just to satisfy a use
-case draft. A carrier is worth its own `actor_add` call once it is known
-who/what actually occupies the role, or when the carrier itself is a
-distinct topic (e.g. an external system with its own SLAs) independent of
-any role it fills.
+carrier does.** A use case's `arkreq:primaryRole`/`arkreq:supportingRole`
+point at roles, never at an actor directly -- the store itself enforces the
+distinction (see "Ordering consequence" below). A role may stay unfilled; do
+not force an actor into existence just to satisfy a use case draft. A
+carrier is worth its own actor resource once it is known who/what actually
+occupies the role, or when the carrier itself is a distinct topic (e.g. an
+external system with its own SLAs) independent of any role it fills.
 
-### Actors: `actor_add(type, name, description?, language?)`
+### Actors
 
 An actor is a resource in its own right, not a glossary term or a facet of
 one -- someone or something that can act on the system under description,
@@ -270,280 +328,150 @@ code to exist; a resource may still be *both* an actor and a glossary term
 (e.g. "Customer" worth an actor *and* a defined domain concept), but nothing
 forces the pairing.
 
-- `type` (required) -- `HUMAN` (a natural person) | `SYSTEM` (an external
-  system or service) | `LEGAL` (a legal person -- organization, company,
-  association) | `GROUP` (a group without a legal form of its own --
-  department, committee, team). Fixed at creation; `actor_update` cannot
-  change it.
-- `name` (required) -- what the actor is called, e.g. "Sachbearbeiter" or
-  "PaymentService". Carries a language tag (see below), same as a role's
-  `name` -- but unlike a glossary term's `skos:prefLabel`, it is not
-  required to be the same word under every tag; the name may be worded
-  differently per language.
-- `description` (optional) -- free text.
-- `language` (optional) -- BCP-47 tag `name`/`description` are written in,
-  behaving as in `term_add`: falls back to the project's configured
-  default language, and if the project has no default either, the call is
-  rejected rather than writing an untagged literal.
-- Result: `ACTOR-n` code.
-- `actor_update(id, name?, description?, language?)` -- corrects an
-  already-created actor's name/description in place, keeping its identity
-  (and every existing link into it) unchanged. Cannot change `type` or the
-  code. `language` behaves as in `term_update`: it replaces only the
-  literal carrying the resolved tag, every other language variant survives
-  untouched -- this is also the way to make an existing, single-language
-  actor bilingual (restate `name`/`description` under the second tag; one
-  call carries one language tag, so a second language takes a second
-  `actor_update` call).
-- `actor_get(id, displayLocale?)` -- `displayLocale` behaves as in
-  `term_get`. `actor_list(displayLocale?)` takes it too and flags a
-  fallen-back entry with the same inline `[fallback: ...]` tag as
-  `term_list`.
-- `actor_delete(id)` -- removes the whole actor resource, not just a
-  correction. Rejected while a role still lists it among its `filledBy`
-  occupants -- remove it there first (`role_update`). An actor that is
-  also a glossary term keeps its glossary entry; only the actor resource
-  goes away. The `ACTOR-n` code stays taken, so it never later names a
-  different actor.
+- **The type is the resource type** -- `arkact:HumanActor` (a natural
+  person), `arkact:SystemActor` (an external system or service),
+  `arkact:LegalActor` (a legal person -- organization, company,
+  association), `arkact:GroupActor` (a group without a legal form of its
+  own -- department, committee, team). Fixed at creation; no update changes
+  it.
+- **Name and description** (`describe arkact:HumanActor` for the fields) --
+  the name is what the actor is called, e.g. "Sachbearbeiter" or
+  "PaymentService". It carries a language tag like every text, but unlike a
+  glossary term's label it is not required to be the same word under every
+  tag; the name may be worded differently per language.
+- Result: `ACTOR-n` code. Name and description are corrected or translated
+  in place with an `arkres:Update`, keeping its identity and every link into
+  it.
+- **Delete** is rejected while a role still lists the actor in
+  `arkact:filledBy` -- remove it there first (`arkres:RemoveFrom` on the
+  role). An actor that is also a glossary term keeps its glossary entry;
+  only the actor resource goes away.
 
-### Roles: `role_add(name, description?, filledBy?, language?)`
+### Roles
 
-A role is its own resource, not a subtype of actor and not a glossary term
--- a named function in which someone or something acts or holds an
-interest, named independently of who fills it (see "Actor vs. role"
-above). A role may start, and stay, unfilled.
+A role is its own resource (`arkact:Role`), not a subtype of actor and not
+a glossary term -- a named function in which someone or something acts or
+holds an interest, named independently of who fills it (see "Actor vs.
+role" above). A role may start, and stay, unfilled.
 
-- `name` (required, min. 2 characters) -- what the role is called, e.g.
-  "Requirements Engineer". Unlike an actor's `name`, this **is** prose
-  carrying a language tag (see below) -- a functional designation, not a
-  proper name, and one that can genuinely read differently in two
-  languages.
-- `description` (optional) -- free text.
-- `filledBy` (optional) -- `ACTOR-n` codes of the actors occupying this
-  role from the start; each must already exist (`actor_add`). Omit to
-  leave the role unfilled.
-- `language` (optional) -- BCP-47 tag `name`/`description` are written in,
-  behaving as in `term_add`: falls back to the project's configured
-  default language, and if the project has no default either, the call is
-  rejected rather than writing an untagged literal.
+- **Name** (required, at least 2 characters) -- what the role is called,
+  e.g. "Requirements Engineer": a functional designation, not a proper name,
+  and one that can genuinely read differently in two languages.
+  **Description** optional. `describe arkact:Role` for the fields.
+- **Occupants** -- `arkact:filledBy` edges to actors, given at creation or
+  added/removed later with `arkres:AddTo`/`arkres:RemoveFrom`; each actor
+  must already exist. Omit to leave the role unfilled.
 - Result: `ROLE-n` code -- its own counter, independent of `ACTOR-n`.
-- `role_update(id, name?, description?, filledBy?, language?)` -- corrects
-  an already-created role's name/description in place. `filledBy` carries
-  its own tri-state: a given list replaces the occupancy wholesale, an
-  empty list clears every occupant, omitting it leaves occupancy
-  unchanged. Cannot change the code. `language` behaves as in
-  `term_update`: it replaces only the literal carrying the resolved tag,
-  every other language variant survives untouched -- this is also the way
-  to make an existing, single-language role bilingual (restate `name`/
-  `description` under the second tag).
-- `role_delete(id)` -- removes the whole role resource and every triple it
-  carries, not just a correction. The code stays taken so it never later
-  names a different role.
-- `role_get(id, displayLocale?)` -- `displayLocale` behaves as in
-  `term_get`. `role_list(displayLocale?)` takes it too and flags a
-  fallen-back entry with the same inline `[fallback: ...]` tag as
-  `term_list`.
+- **Delete** is rejected while a use case still names the role as primary
+  or supporting role.
 
-### Glossary terms: `term_add(label, definition, broader?, related?, language?)`
+### Glossary terms (`skos:Concept`)
 
-- `label` (required) -- `skos:prefLabel`. The same word under every language
-  tag the store carries -- `definition` is restated in translation, `label`
-  is restated verbatim via its own `term_update` call (see "Language"
-  above).
-- `definition` (required).
-- `broader` (optional) -- code of an already-existing term this one
-  specializes, its superordinate term (`skos:broader`), e.g. "Human Actor"
-  as the broader term of "Customer". Rejected if the code does not resolve
-  to an existing term.
-- `related` (optional) -- codes of already-existing terms this one is
-  associatively connected to (`skos:related`): a domain neighbourhood
-  without hierarchy, e.g. "Anchor" and "Project" -- neither is a kind of the
-  other, yet one is not understood without the other. The relation is
-  symmetric: it shows on both terms, naming it on either one is enough.
-  Rejected if a code does not resolve, or names the term itself.
+- **Label** (`skos:prefLabel`) -- the same word under every language tag
+  the term carries (see "Language" above). **Definition**
+  (`skos:definition`) -- required. `describe skos:Concept` for the rest.
+- **Broader** (`skos:broader`, at most one) -- an already-existing term this
+  one specializes, its superordinate term, e.g. "Human Actor" as the broader
+  term of "Customer". A term cannot be its own (direct or transitive)
+  broader term.
+- **Related** (`skos:related`) -- already-existing terms this one is
+  associatively connected to: a domain neighbourhood without hierarchy, e.g.
+  "Anchor" and "Project" -- neither is a kind of the other, yet one is not
+  understood without the other. The relation is symmetric and shows on both
+  terms in `resource_get`, but it is stored in one direction only: write it
+  on one of the two, never both -- adding it on a term whose peer already
+  points back is rejected, and removing it (`arkres:RemoveFrom`) works only
+  on the term that holds the edge, which `resource_get`'s incoming edges
+  show.
 - Which edge: `broader` when one term *is a kind of* the other -- its
   definition reads "a <other term> that ..."; `related` when the two belong
   together without either specializing the other.
-- `language` (optional) -- BCP-47 tag (e.g. `de`) the label/definition are
-  written in. Omitted, it falls back to the project's configured default
-  language (`project_update`); if the project has no default either, the
-  call is rejected rather than writing an untagged literal.
-- Result: `TERM-n` code.
+- Result: `TERM-n` code. A term found wanting during a full-set audit is
+  corrected with an `arkres:Update` (a translation: see "Language" above),
+  not by creating a duplicate.
+- **Delete** removes the whole term, label and definition in every
+  language -- for a term created by mistake (a duplicate, an actor or role
+  that should have been its own resource). Rejected while anything still
+  references it: a requirement's or use case's `arkreq:usesTerm`, an
+  architecture decision's `arkarch:usesTerm`, a bounded context's
+  `arkddd:ubiquitousLanguageTerm` or `arkddd:delimitsTerm`, or another
+  term's `broader` or `related`. Remove those edges first.
 
 **Ordering consequence:** generalises beyond roles. Any reference a draft
 makes to another resource -- a role/actor/term by name or code, a
 requirement by code, or another use case by its capability (e.g. a step
 reading "checks against the tenant register -- uses UC 'look up'") -- must
-exist **before** the draft that depends on it is presented. Roles before
-`uc_add` is the case the tool itself enforces (see below); a use-case step
-presupposing a *different* use case's capability is not resolved or
-validated by any tool argument, so that existence check is on you -- verify
-via `uc_list(withSteps: true)` before presenting the draft, not after: the
-capability being presupposed is stated in the other use case's steps, not in
-its goal line, so the plain listing cannot settle the question, and `uc_get`
-pays off only once the listing has narrowed it to one candidate.
+exist **before** the draft that depends on it is presented. Roles before the
+use case is the case the store itself enforces (an edge to a missing role is
+rejected); a use-case step presupposing a *different* use case's capability
+is not resolved or validated by any field, so that existence check is on
+you -- verify via `resource_list` (`type: arkreq:UseCase`, `full: true`)
+before presenting the draft, not after: the capability being presupposed is
+stated in the other use case's steps, not in its title, so the compact
+listing cannot settle the question.
 
-- `term_update(id, label?, definition?, broader?, related?, language?)` --
-  corrects an already-created term's label/definition/broader/related in
-  place, keeping its identity and every existing link into it (e.g.
-  `arkreq:usesTerm`) unchanged. Every argument but `id` is optional and an
-  omitted one leaves that field unchanged -- use this to fix a term found
-  wanting during a full-set audit instead of creating a duplicate. `broader`
-  and `related` carry a third state on top of that: omitted leaves the
-  edge(s) unchanged, an empty string (`broader`) or an empty list
-  (`related`) explicitly clears them, a value sets/replaces them wholesale.
-  Rejected if a code does not resolve, if `broader` would make the term its
-  own (direct or transitive) broader term, or if `related` names the term
-  itself. To add or remove one or more peers without restating the whole
-  set, use `term_link_related`/`term_unlink_related` (each takes a list of
-  peer term codes) instead; `term_update`'s `related` stays the way to
-  replace the whole set at once. `related` is symmetric but written in one
-  direction regardless of which tool asserts it: a peer already asserting
-  `related` towards this term from its own side is reported as already
-  linked rather than getting a second edge, and `term_update` rewrites only
-  the edges this term asserts itself -- an edge another term asserts
-  towards this one is cleared with a `term_update`/`term_unlink_related` on
-  *that* term. `language` behaves as in `term_add`
-  (falls back to the project's default, rejects if neither is set): it
-  replaces only the literal carrying the resolved tag, every other language
-  variant survives untouched -- except a stale untagged one, swept away once
-  the resolved tag equals the project's default. `label` itself carries a
-  second, tag-scoped meaning: omit it to rename the term under every tag it
-  carries at once (a rename, not a translation); give it the identical word
-  it already carries and it is added/refreshed under just the one `language`
-  tag named -- the label half of translating a term (see "Language" above),
-  a call of its own alongside the `definition` one under the same tag.
-- `term_delete(id)` -- removes the whole term resource, label and
-  definition in every language, not just a correction -- for a term created
-  by mistake (a duplicate, an actor or role that should have been
-  `actor_add`/`role_add`).
-  Rejected while anything still references it: a requirement's or use
-  case's `arkreq:usesTerm`, an architecture decision's `arkarch:usesTerm`,
-  a bounded context's `ubiquitousLanguageTerm` or `delimitsTerm`, or
-  another term's `broader` or `related`. Remove those edges first
-  (`req_update`/`uc_update`, `adr_update`, `bc_update`'s `terms` list for
-  a language term or `bc_unlink_term` with `relation` `DELIMITS` for a
-  delimitation, or `term_update` on the *other* term to clear its
-  `broader`/`related`). The `TERM-n` code stays taken, so
-  it never later names a different term. A term found wanting is corrected
-  with `term_update`, not deleted and re-created -- re-creating loses the
-  code and every link into it.
-- `term_get(id, displayLocale?)` -- `displayLocale` (optional) overrides the
-  project's configured default language for this one read, choosing which
-  language variant of label/definition comes back. Falls back to the
-  project default, then to the server's own default, then to an untagged
-  literal, then deterministically to any literal the term carries.
-- `term_list(displayLocale?)` -- takes the same parameter and falls back the
-  same way, and marks what it fell back to: a term whose label/definition is
-  missing in the requested (or project-default) language is shown under
-  another one with an inline `[fallback: ...]` tag naming the language
-  actually shown. Read that tag as **the entry is missing in the language you
-  asked for**, not as "a translation exists elsewhere" -- an untagged line is
-  the only evidence the entry really is in that language. Without the tag the
-  two cases are indistinguishable in the output.
+### Requirements
 
-### Requirements: `req_add(title, description, type, acceptanceCriteria, language?, priority?, qualityCategory?, rationale?)`
-
-- `title` (required) -- short summary.
-- `description` (required) -- the normative statement ("The system shall
+- **Type** -- `arkreq:FunctionalRequirement` or
+  `arkreq:NonFunctionalRequirement`, fixed at creation.
+- **Title** (`dcterms:title`) -- short summary. **Description**
+  (`dcterms:description`) -- the normative statement ("The system shall
   ..."). Must be testable on its own (see checklist below).
-- `type` (required) -- `FUNCTIONAL` | `NON_FUNCTIONAL`.
-- `acceptanceCriteria` (required, at least one) -- testable "done when ..."
-  criteria as a list of strings. This is `arkreq:acceptanceCriterion` as a
-  first-class, SHACL-enforced field (`sh:minCount 1` / `sh:Violation`) --
-  do not fold it into `description` as a suffix sentence, it has its own
-  argument.
-- `language` (optional) -- BCP-47 tag the title/description are written in,
-  behaving as in `term_add`: falls back to the project's configured default
-  language, and if the project has no default either, the call is rejected
-  rather than writing an untagged literal.
-- `priority` (optional, MoSCoW) -- `MUST_HAVE` | `SHOULD_HAVE` |
-  `COULD_HAVE` | `WONT_HAVE`.
-- `qualityCategory` (optional, **only** for `NON_FUNCTIONAL`) -- free text,
-  e.g. "performance", "security".
-- `rationale` (optional) -- *why* this requirement exists, not a
-  restatement of what it does (e.g. "so that a caller can undo a mistaken
-  order without calling support"). This is the knowledge that is lost first
-  when people move on, and what stops a later reader from deleting a
-  requirement whose purpose nobody remembers -- always ask for it, do not
-  treat it as a field to skip because it is optional (see "Checklist per
-  requirement" below).
-- Result: `FR-n`/`NFR-n` code.
-- `req_set_status(id, status)` -- `status`: only `PROPOSED` | `ACCEPTED`
-  (the lifecycle enum is deliberately MVP-minimal; `Rejected`/`Deprecated`
-  exist as allowed values in the SHACL shape but not (yet) in the domain
-  enum/tool -- see "Interview interim state" below, which needs no reject
-  status for exactly this reason).
-- `req_link_term(reqId, termIds)` -- links a requirement to one or more
-  glossary terms (`arkreq:usesTerm`) in a single call. After every new
+- **Acceptance criteria** (required, at least one) -- testable "done when
+  ..." criteria, each its own child (`arkreq:acceptanceCriterion` with its
+  `arkreq:criterionText`; two criteria of one requirement may not share a
+  text). Do not fold them into the description as a suffix sentence.
+- **Priority** (optional, MoSCoW) -- `arkreq:MustHave` |
+  `arkreq:ShouldHave` | `arkreq:CouldHave` | `arkreq:WontHave`.
+- **Quality category** (`arkreq:qualityCategory`, **only** on a
+  non-functional requirement) -- free text, e.g. "performance", "security".
+  Fixed at creation, like the type.
+- **Rationale** (`arkreq:rationale`, optional) -- *why* this requirement
+  exists, not a restatement of what it does (e.g. "so that a caller can undo
+  a mistaken order without calling support"). This is the knowledge that is
+  lost first when people move on, and what stops a later reader from
+  deleting a requirement whose purpose nobody remembers -- always ask for
+  it, do not treat it as a field to skip because it is optional (see
+  "Checklist per requirement" below). A requirement found without one is
+  given it later by an `arkres:Update`, once the user has answered why it
+  exists.
+- **Terms and constraints** -- `arkreq:usesTerm` edges to glossary terms and
+  `oslc_rm:constrainedBy` edges to constraints, given at creation or added/
+  removed later with `arkres:AddTo`/`arkres:RemoveFrom`. After every new
   domain term in the requirement text, check: does a term already exist for
-  it? If not, `term_add` first, then `req_link_term`. `req_add` also takes
-  `usesTermCodes` directly at creation, for terms already known when the
-  requirement is written in. To remove one or more links without restating
-  the rest, use `req_unlink_term`.
-- `req_update(id, title?, description?, rationale?, priority?,
-  newAcceptanceCriteria?, acceptanceCriteriaTextPatches?,
-  removeAcceptanceCriterionPositions?, usesTermCodes?, language?)`
-  -- patches fields of an existing requirement (partial update, not
-  replace-by-identity) -- use this to fix a requirement found wanting during
-  a full-set audit instead of leaving it inconsistent. An omitted `rationale`
-  never clears one already recorded -- this is also the way a requirement
-  found without one during a full-set audit gets its reason recorded after
-  the fact, once the user has answered why it exists. Acceptance criteria
-  are reached through three independent, narrow parameters:
-  `newAcceptanceCriteria` appends criteria after the existing ones,
-  `acceptanceCriteriaTextPatches` (list of `{position, text}`) corrects the
-  wording of existing ones by their 1-based position (as `req_get` currently
-  shows it), and `removeAcceptanceCriterionPositions` (list of 1-based
-  positions) takes criteria out -- the ones after a removed criterion move
-  up so the survivors stay gap-free, and every language variant of the
-  removed position goes with it. A position cannot be both corrected and
-  removed in one call, removing every remaining criterion is rejected (at
-  least one must stay), and a position with no matching criterion is
-  rejected. None of the three can insert mid-list or reorder criteria.
-  `language` is the tag a non-omitted
-  `title`/`description`/`rationale` and any acceptance criterion this call
-  touches are written in, and behaves as in `term_update`: it replaces only
-  the literal carrying the resolved tag, every other language variant
-  survives untouched -- except a stale untagged one, swept away once the
-  resolved tag equals the project's default. It is also the only way to state
-  an existing requirement in a second language, the same two-call pattern as
-  for terms and constraints. `usesTermCodes` (list of `TERM-N` codes)
-  replaces the requirement's `arkreq:usesTerm` links wholesale: omitted
-  leaves them untouched, an empty list clears them all, a non-empty list is
-  the full set going forward. Use it to replace the whole set at once; to
-  add or remove specific terms without restating the rest, use
-  `req_link_term`/`req_unlink_term` (both take a list of term codes). It
-  does **not** touch status (`req_set_status`).
-- `req_get(id, displayLocale?)` -- `displayLocale` behaves as in `term_get`.
-  `req_list(displayLocale?)` takes it too and flags a fallen-back entry with
-  the same inline `[fallback: ...]` tag as `term_list`.
-- `req_delete(id)` -- removes the whole requirement and every triple it
-  carries, its acceptance criteria included. Not a correction: `req_update`
-  rewords one that stays. The intended use is a duplicate, or a promise the
-  project withdrew rather than reworded. **Status is deliberately not
-  consulted** -- an `ACCEPTED` requirement deletes just like a `PROPOSED`
-  one, because a requirement is a promise that changes, not a decision that
-  was taken, and the duplicate that prompts this is usually an accepted one.
-  (This is where requirements and decisions part ways: `adr_delete` does
-  weigh status.) Refused while a decision addresses it
-  (`arkarch:addressesRequirement`), a use case satisfies it or one of its
-  steps realises it, or another requirement depends on it -- what actually
-  carries something is held by those edges, and they have to go first. The
-  `FR-`/`NFR-n` code stays taken, so it never names a different requirement
-  later.
+  it? If not, create it first -- or in the same document.
+- `describe arkreq:FunctionalRequirement` (or `NonFunctionalRequirement`)
+  for the exact fields. Result: `FR-n`/`NFR-n` code.
+- **Status** -- a requirement starts `Proposed`; an `arkres:Update` of
+  `arkreq:status` moves it between `Proposed` and `Accepted`, the only two
+  values (see "Interview interim state" below, which needs no reject status
+  for exactly this reason).
+- **Corrections** -- an `arkres:Update` patches title, description,
+  rationale or priority in place; criteria are reached as children (see
+  "Writing through `submit`" above).
+- **Delete** -- removes the whole requirement, its acceptance criteria
+  included. Not a correction: an update rewords one that stays. The intended
+  use is a duplicate, or a promise the project withdrew rather than
+  reworded. **Status is deliberately not consulted** -- an `Accepted`
+  requirement deletes just like a `Proposed` one, because a requirement is a
+  promise that changes, not a decision that was taken, and the duplicate
+  that prompts this is usually an accepted one. (This is where requirements
+  and decisions part ways: a decision record's deletability does depend on
+  its status, see `/arknet:adr`.) Rejected while a decision addresses it, a
+  use case satisfies it or one of its steps realises it -- what actually
+  carries something is held by those edges, and they have to go first.
 
 ### Deciding FR vs. NFR vs. Constraint
 
-Every candidate requirement needs a type decision before `req_add`/
-`constraint_add`. The decision test: **is the underlying claim itself
-negotiable?**
+Every candidate requirement needs a type decision before it is created --
+the type cannot be changed afterwards. The decision test: **is the
+underlying claim itself negotiable?**
 
 - **FR** -- a functional behaviour the system must exhibit.
 - **NFR** -- a gradual quality property ("how well" -- performance, security,
-  ...), verhandelbar/priorisierbar via `priority`.
+  ...), negotiable and prioritisable via priority.
 - **Constraint** -- a non-negotiable, externally imposed requirement (law,
-  norm, contract) -- `TECHNICAL` | `BUSINESS` | `REGULATORY`.
+  norm, contract) -- technical, business or regulatory.
 
 **Pitfall:** a binary-formulated acceptance criterion is *not* a reliable
 signal for Constraint -- self-set NFRs are frequently phrased binary too, for
@@ -552,162 +480,91 @@ negotiable, not the shape of its done-when. Ask directly: "if we
 dropped/relaxed this, would that be a business tradeoff (NFR), or a rule
 violation (Constraint)?"
 
-**Mandatory step before every `constraint_add`:** run the classification
-test -- "Could this project decide otherwise?" If yes, it is a decision
-(`adr_add`) or a requirement (`req_add`), never a constraint; only a "no"
-clears the way to `constraint_add`. A constraint whose statement does not
+**Mandatory step before every constraint is created:** run the
+classification test -- "Could this project decide otherwise?" If yes, it is
+a decision (`/arknet:adr`) or a requirement, never a constraint; only a "no"
+clears the way to the constraint. A constraint whose statement does not
 name who or what imposes it (law, contract, customer, platform, budget,
 organisation) has failed this test and is not ready to write in -- push back
-and ask for the source before calling `constraint_add`.
+and ask for the source before creating it.
 
-### Constraints: `constraint_add(title, statement, type, language?)`
+### Constraints
 
-- `title` (required) -- short summary.
-- `statement` (required) -- the normative constraint text.
-- `type` (required) -- `TECHNICAL` | `BUSINESS` | `REGULATORY`.
-- `language` (optional) -- BCP-47 tag the title/statement are written in,
-  behaving as in `term_add`: falls back to the project's configured default
-  language, and if the project has no default either, the call is rejected
-  rather than writing an untagged literal.
+- **Type** -- `arkreq:TechnicalConstraint` | `arkreq:BusinessConstraint` |
+  `arkreq:RegulatoryConstraint`. **Title** (`dcterms:title`) and
+  **statement** (`arkreq:statement`, the normative constraint text) --
+  both required. `describe arkreq:TechnicalConstraint` for the fields.
 - Result: `TCON-n`/`BCON-n`/`RCON-n` code (one counter per subtype --
   deliberately not `TC-n`/`BC-n`/`RC-n`, which would collide with the
-  existing Bounded Context abbreviation used throughout this ecosystem).
-- `constraint_update(id, title?, statement?, language?)` -- corrects an
-  already-created constraint's wording in place, keeping its identity and
-  every `oslc_rm:constrainedBy` link into it. Every argument but `id` is
-  optional and an omitted one leaves that field unchanged. `language`
-  behaves as in `term_update`: it replaces only the literal carrying the
-  resolved tag, every other language variant survives untouched -- except a
-  stale untagged one, swept away once the resolved tag equals the project's
-  default. It is also the only way to state an existing constraint in a
-  second language: one call carries exactly one tag, so `constraint_add`
-  then `constraint_update`, the same two-call pattern as for terms,
-  requirements and use cases.
-- **Type and code are fixed at intake** -- `constraint_update` changes text,
-  never `TECHNICAL`/`BUSINESS`/`REGULATORY`, and never the
-  `TCON-`/`BCON-`/`RCON-n` code that follows from the type. A retyped
-  constraint would need a new code, which nothing already referencing it via
-  `oslc_rm:constrainedBy` would follow. So the intake discipline still holds
-  -- for the type, not for the wording, which is correctable afterwards.
-- **No status** -- there is no `constraint_set_status`, matching the
-  ontology: a Constraint carries no status field.
-- `constraint_delete(id)` -- removes the whole resource, not a correction.
-  The intended use is undoing a misclassification: a record that turns out
-  to be something the project decided itself, and belongs in `adr_add` or
-  `req_add` instead. Refused while a requirement or use case still points at
-  it via `constrainedBy` (`req_link_constraint`/`uc_link_constraint`). The
-  `TCON-`/`BCON-`/`RCON-n` code stays taken, so it never ends up naming a
-  different constraint later.
-- `constraint_get(id, displayLocale?)` -- `displayLocale` behaves as in
-  `term_get`. `constraint_list(displayLocale?)` takes it too and flags a
-  fallen-back entry with the same inline `[fallback: ...]` tag as
-  `term_list`.
-- `req_link_constraint(reqId, constraintIds)` -- links a requirement to one
-  or more constraints that bind it (`oslc_rm:constrainedBy`), analogous to
-  `req_link_term`. Idempotent no-op for an already-linked constraint. To
-  remove one or more links, use `req_unlink_constraint`.
+  Bounded Context abbreviation used throughout this ecosystem).
+- **Wording is correctable, type and code are not** -- an `arkres:Update`
+  corrects or translates title and statement in place, keeping every
+  `oslc_rm:constrainedBy` link into it. The type, and the
+  `TCON-`/`BCON-`/`RCON-n` code that follows from it, are fixed at intake: a
+  retyped constraint would need a new code, which nothing already
+  referencing it would follow. So the intake discipline still holds -- for
+  the type, not for the wording.
+- **No status** -- a constraint carries no status field, matching the
+  ontology.
+- **Delete** -- the intended use is undoing a misclassification: a record
+  that turns out to be something the project decided itself, and belongs in
+  a decision record or a requirement instead. Rejected while a requirement
+  or use case still points at it via `oslc_rm:constrainedBy`.
+- A requirement or use case is bound to a constraint with an
+  `arkres:AddTo` of `oslc_rm:constrainedBy` on the requirement or use case.
 
-### Use cases: `uc_add(title, goal, primaryRole, steps, language?, scope?, trigger?, supportingRoles?, precondition?, postcondition?, extensions?)`
+### Use cases (`arkreq:UseCase`)
 
-Coarse-grained write: **one** `uc_add` call creates the complete use case.
+One `arkres:Create` creates the complete use case, its steps included.
+`describe arkreq:UseCase` for the fields and a runnable example.
 
-- `title`, `goal` (required) -- goal-in-context.
-- `primaryRole` (required) -- **business code** of an existing role (e.g.
-  `ROLE-4`; see "Actor vs. role" above: must already exist via `role_add`,
-  see `role_list` for what is registered; an unknown code is rejected
-  didactically, never silently created). Note the reference form: a role
-  is named by its `ROLE-n` code, never by its name -- unlike an actor's
-  plain-text `name`, a role's `name` is language-tagged and therefore
-  ambiguous as a lookup key.
-- `steps` (required, at least 1) -- list of `{position, text, realises?}`:
-  `position` 1-based and gapless, `text` the step description, `realises`
-  optionally a list of requirement codes (`FR-n`/`NFR-n`) that this step
-  fulfils.
-- `scope`, `trigger`, `supportingRoles` (list of role codes, e.g.
-  `ROLE-7`), `precondition`, `postcondition`, `extensions` (list of
-  free-text alternative/exception-flow lines) -- all optional.
-- `language` (optional) -- BCP-47 tag that title, goal, scope, trigger,
-  pre-/postcondition and every step's and extension's text are written in,
-  behaving as in `term_add`: falls back to the project's configured default
-  language, and if the project has no default either, the call is rejected
-  rather than writing an untagged literal.
+- **Title** (`dcterms:title`) and **goal** (`arkreq:goal`, goal-in-context)
+  -- required.
+- **Primary role** (`arkreq:primaryRole`, required, exactly one) -- an edge
+  to an existing role, `<ROLE-4>`; an unknown code is rejected, never
+  silently created. A role is named by its `ROLE-n` code, never by its name
+  -- a role's name is language-tagged and therefore ambiguous as a lookup
+  key. **Supporting roles** (`arkreq:supportingRole`) -- optional, same
+  form.
+- **Main steps** (`arkreq:mainStep`, at least one) -- children with
+  `arknet:position` (1-based, each distinct in a create), `arkreq:stepText`
+  and optionally `arkreq:realises` edges to the requirements (`FR-n`/
+  `NFR-n`) the step fulfils. **Extensions** (`arkreq:extensionStep`) --
+  alternative/exception-flow steps, same child form, without `realises`.
+- **Satisfies goes with realises.** `oslc_rm:satisfies` on the use case must
+  be exactly the set of requirements its main steps realise -- the store
+  rejects a document where the two differ. Write both: every requirement a
+  step realises is also added to `satisfies`, and removing the last step
+  that realises one removes it from `satisfies` in the same document.
+- **Optional prose** -- design scope (`arkreq:designScope`), trigger,
+  pre- and postcondition. **Optional edges** -- `arkreq:usesTerm`,
+  `oslc_rm:constrainedBy`, `arkreq:includesUseCase`,
+  `arkreq:extendsUseCase`.
 - Result: `UCn` code.
+- **Corrections** -- an `arkres:Update` corrects title, goal, scope,
+  trigger, pre-/postcondition, replaces the primary role (it cannot be
+  cleared -- a use case always has exactly one) or the supporting roles. A
+  step's text or its `realises` edges are corrected in place with
+  `arkres:UpdateIn` by position; steps are appended with `arkres:AddTo` and
+  taken out with `arkres:RemoveFrom`, the survivors renumbered gap-free.
+  There is no move activity: changing the order means removing and adding
+  steps. Use these to fix a use case found wanting during a full-set audit
+  instead of creating a duplicate.
+- **Delete** -- removes the whole use case, its steps included. A use case
+  carries no status, so a deleted one leaves no trace of ever having been
+  specified: this is for one that should never have been written -- a
+  duplicate, or a flow that belongs to another use case -- not a way to
+  retire one the system still has. Rejected while another use case includes
+  or extends it. Everything the use case itself points at (`satisfies`,
+  `usesTerm`, `constrainedBy`, the roles, a step's `realises`) simply goes
+  with it: the requirement, term, constraint or role at the far end is left
+  alone.
 
-- `uc_update(id, title?, goal?, scope?, trigger?, precondition?,
-  postcondition?, extensions?, stepTextPatches?, stepRealisesPatches?,
-  newMainSteps?, removeMainStepPositions?, primaryRole?, supportingRoles?,
-  usesTermCodes?, language?)` -- corrects an
-  already-created use case's title/goal/scope/trigger/pre-/postcondition in
-  place; `extensions` replaces the alternative/exception flows wholesale
-  (omitted leaves them unchanged); `stepTextPatches` (list of
-  `{position, text}`) corrects the *text* of individual existing main-flow
-  steps by their position, and the independent `stepRealisesPatches` (list
-  of `{position, realises}`) corrects a step's `realises` references by the
-  same position -- a listed position's requirement codes replace that
-  step's entire `realises` set wholesale, an empty list explicitly clears
-  it, and a position omitted from either list stays untouched.
-  `newMainSteps` (list of `{text, realises?}`) appends steps after the
-  existing ones, positions continuing from the current highest;
-  `removeMainStepPositions` (list of 1-based positions, as `uc_get`
-  currently shows them) takes steps out -- the ones after a removed step
-  move up so the survivors stay gap-free, and every language variant of the
-  removed position goes with it. A position cannot be both corrected
-  (`stepTextPatches`/`stepRealisesPatches`) and removed in one call, and
-  removing every remaining step is rejected (at least one must stay).
-  `primaryRole`
-  (business code, e.g. `ROLE-4`) replaces the current primary role (it
-  cannot be cleared -- a use case always has exactly one); `supportingRoles`
-  (list of role codes) replaces the current list wholesale, an empty array
-  clearing it; `usesTermCodes` (list of `TERM-N` codes) does the same for
-  the use case's `arkreq:usesTerm` links: replaces the whole set at once.
-  To add or remove specific terms without restating the rest, use
-  `uc_link_term`/`uc_unlink_term` (both take a list of term codes). Every
-  argument but `id` is optional
-  and an omitted one leaves that field unchanged -- use this to fix a use
-  case found wanting during a full-set audit instead of creating a
-  duplicate. `language` is the tag every field this call actually touches is
-  written in and behaves as in `term_update`: it replaces only the literal
-  carrying the resolved tag, every other language variant survives untouched
-  -- except a stale untagged one, swept away once the resolved tag equals the
-  project's default. It is also the only way to state an existing use case in
-  a second language. The one thing it does **not** do to the main flow is
-  reorder it: appending and removing are covered above, but moving a step
-  to a different position still requires a fresh `uc_add` -- at the price
-  of a new use-case code and no inbound references carried over, so prefer
-  append/remove-and-append where that expresses the same flow.
-- `uc_get(id, displayLocale?)` -- `displayLocale` behaves as in `term_get`.
-  `uc_list(displayLocale?)` takes it too and flags a fallen-back entry with
-  the same inline `[fallback: ...]` tag as `term_list`.
-- `uc_link_term(id, termIds)` -- links a use case to one or more glossary
-  terms it uses (`arkreq:usesTerm`) in a single call, analogous to
-  `req_link_term`. After every new domain term in the use case's
-  goal/scope/trigger/pre-postcondition/step text, check: does a term
-  already exist for it? If not, `term_add` first, then `uc_link_term`.
-  `uc_add` also takes `usesTermCodes` directly at creation. Idempotent
-  no-op for an already-linked term. To remove one or more links, use
-  `uc_unlink_term`.
-- `uc_link_constraint(id, constraintIds)` -- links a use case to one or
-  more constraints that bind it (`oslc_rm:constrainedBy`), analogous to
-  `req_link_constraint`. Idempotent no-op for an already-linked
-  constraint. To remove one or more links, use `uc_unlink_constraint`.
-- `uc_delete(id)` -- removes the whole use case and every triple it
-  carries, its flow steps included. A use case carries no status, so a
-  deleted one leaves no trace of ever having been specified: this is for one
-  that should never have been written -- a duplicate, or a flow that belongs
-  to another use case -- not a way to retire one the system still has. Use
-  `uc_update` for one that merely drifted. Refused while another use case
-  points at it via `includesUseCase`/`extendsUseCase`. Everything the use
-  case itself points at (`satisfies`, `usesTerm`, `constrainedBy`,
-  `primaryRole`, `supportingRole`, a step's `realises`) simply goes with it:
-  the requirement, term, constraint or role at the far end is left alone.
-  The `UCn` code stays taken, so it never names a different use case later.
-
-arknet already resolves `primaryRole`/`supportingRoles` and
-`steps[].realises` **schema-independently and with didactic rejection of
-unknown/ambiguous references** -- that rigor is already wired **into the
-tool itself**. The skill therefore does not need to invent this discipline,
-only observe the write order (roles and terms before use cases, requirements
-before `realises` references).
+arknet resolves every edge -- roles, `realises`, terms, constraints -- and
+rejects an unknown or wrongly typed reference with the reason. That rigor
+is wired **into the store itself**. The skill therefore does not need to
+invent this discipline, only observe the write order (roles and terms
+before use cases, requirements before `realises` references).
 
 ## The interrogation -- protocol
 
@@ -759,9 +616,9 @@ sequencing*, never *analytical scope*. A requirement judged in isolation is
 worthless: its most important defects -- **consistency** (conflict with
 another), **completeness** (a gap relative to the whole system),
 **dependencies** (what it presupposes/affects), **duplication** -- only
-surface against the *entire* set. So even in intake mode, read
-`req_list`/`uc_list`/`term_list` first and check the new item against the
-set; never treat a single requirement as a closed world.
+surface against the *entire* set. So even in intake mode, read the
+requirements, use cases and terms (`resource_list`) first and check the new
+item against the set; never treat a single requirement as a closed world.
 
 Protocol (the user's standing "relentless" instruction, treat as binding):
 
@@ -779,11 +636,11 @@ Protocol (the user's standing "relentless" instruction, treat as binding):
   modelling question arises -- is this an actor or a role? where is the
   system boundary? is this one use case or two? -- do not settle it in
   the abstract. Put a concrete use-case or requirement draft on the table
-  first, with the disputed field (`scope`, `primaryRole`,
-  `supportingRoles`, the requirement `type`, ...) filled in as *your
+  first, with the disputed field (design scope, primary role,
+  supporting roles, the requirement type, ...) filled in as *your
   proposal*, and let the user correct *that*. The draft forces the
-  question into a field the tool actually models, and often dissolves it:
-  "is the system X or X+Y?" is `scope` per use case, not a foundational
+  question into a field the store actually models, and often dissolves it:
+  "is the system X or X+Y?" is the design scope per use case, not a foundational
   either/or; "is this CRM an actor or an interface?" is answered by which
   role it fills in *this* use case, and the answer may differ in the
   next. An abstract answer to a shape question is not reusable; a
@@ -821,7 +678,7 @@ Then the requirement-quality attributes (ISO/IEC/IEEE 29148):
   empty/failure/timeout paths?
 - **Unambiguity** -- can this be read in more than one way?
 - **Consistency** -- conflict with another requirement/use case/term?
-- **Testability** -- does `acceptanceCriteria` hold at least one objective
+- **Testability** -- do the acceptance criteria hold at least one objective
   "done when ..." criterion, not a restatement of `description`? If you
   cannot write one, elicitation is not finished.
 - **Rationale** -- does `rationale` say *why* this requirement exists, not
@@ -829,14 +686,14 @@ Then the requirement-quality attributes (ISO/IEC/IEEE 29148):
   move on, and what stops a later reader from deleting a requirement whose
   purpose nobody remembers -- ask for it explicitly rather than leaving it
   unset because it is optional. Missing on a requirement found during a
-  full-set audit -> record it with `req_update` once the user answers.
+  full-set audit -> record it with an `arkres:Update` once the user answers.
 - **Dependencies** -- what does it presuppose/affect (which other
   FRs/UCs/terms)?
 - **Non-functional aspects** -- performance, security, scalability,
   **failure behaviour** considered (check a new FR against existing NFRs)?
 - **Priority differentiation** -- does this genuinely differ from the rest
-  of the set, or is it a placeholder? For `MUST_HAVE` specifically: what
-  breaks if this is cut? A store where everything is `MUST_HAVE` has not
+  of the set, or is it a placeholder? For `MustHave` specifically: what
+  breaks if this is cut? A store where everything is `MustHave` has not
   been interrogated on priority.
 - **Type classification** -- correctly FR vs. NFR vs. Constraint (see
   "Deciding FR vs. NFR vs. Constraint" above)? A non-negotiable, externally
@@ -847,7 +704,7 @@ Then the requirement-quality attributes (ISO/IEC/IEEE 29148):
   the term; the requirement names the term and links it via `usesTerm`
   instead of repeating the list. Before writing, `text_search` the listed
   values: a term carries the list (its definition names the values) ->
-  link it; no such term -> `term_add` first.
+  link it; no such term -> create the term first.
   This moves the *vocabulary*, never the *rule*: what a value allows,
   forbids or triggers -- mandatory fields and what happens when one is
   missing, value-to-target mappings (a table in the requirement is fine),
@@ -868,12 +725,12 @@ Then the requirement-quality attributes (ISO/IEC/IEEE 29148):
 Cockburn completeness:
 
 - **Trigger** clear? **Role** (primary + supporting) correct and existing
-  (`role_add`/`role_list`) -- the function driving the use case, not just
-  whichever carrier happened to call it (see "Actor vs. role" above)?
+  (`resource_list` on `arkact:Role`) -- the function driving the use case,
+  not just whichever carrier happened to call it (see "Actor vs. role" above)?
 - **Goal-in-context** in one sentence, no technical how.
-- **Main flow** (`steps`) gaplessly numbered, each step a testable system
+- **Main flow** (main steps) gaplessly numbered, each step a testable system
   state transition?
-- **Alternative/exception flows** (`extensions`) -- empty run, partial
+- **Alternative/exception flows** (extensions) -- empty run, partial
   failure, timeout, user abort considered?
 - **`realises` link** -- does at least one step fulfil an existing FR/NFR?
   If the link is entirely missing, ask whether a requirement is missing or
@@ -896,22 +753,22 @@ Cockburn completeness:
 
 ### Checklist per glossary term
 
-- Unambiguous against existing terms (read `term_list` first) -- no hidden
-  synonym or homonym?
+- Unambiguous against existing terms (read `resource_list` on
+  `skos:Concept` first) -- no hidden synonym or homonym?
 - **Unambiguous against established external meaning** -- does the
   candidate label collide with a widely-established industry/domain
-  meaning outside this project, even when `term_list` has no local hit? A
+  meaning outside this project, even when the glossary has no local hit? A
   label can be locally novel and still contradict what practitioners
   already read into it -- e.g. "AI Agent" carries an industry-standard
   "acts autonomously, no human approval needed" connotation that a
   human-in-the-loop domain concept would silently contradict. A local
-  `term_list` check alone cannot catch this; it takes deliberately asking
+  glossary check alone cannot catch this; it takes deliberately asking
   "what does this label already mean out there?"
 - Definition precise enough that two people understand the same thing?
 - **Is this candidate actually an actor or a role** (see "Actor vs. role"
   above)? An actor -- something that can act on the system, hold an
-  interest in it, or both -- belongs as its own `actor_add` resource; a
-  named function someone/something fills belongs as its own `role_add`
+  interest in it, or both -- belongs as its own actor resource; a
+  named function someone/something fills belongs as its own `arkact:Role`
   resource. Either way it is not a glossary term -- create the resource
   separately, and only *also* write a glossary term for it if its meaning
   is itself worth defining (the resource and the term are independent;
@@ -922,7 +779,7 @@ Cockburn completeness:
   modelled class that other resources parametrize against. A candidate that
   looks like idle prose ("just a category") may already be an implemented
   supertype (e.g. the `Actor` class with `HumanActor`/`SystemActor`/
-  `LegalActor`/`GroupActor` subclasses) that every actor's `type` field
+  `LegalActor`/`GroupActor` subclasses) that every actor's resource type
   maps onto -- discarding it would leave that mapping without a defined
   domain concept.
 - **Duplication against related terms** -- does this term restate content
@@ -955,7 +812,7 @@ Cockburn completeness:
 - **Architecture-decision-free** -- does the definition stick to domain
   *meaning* only, without smuggling in an architecture/design decision --
   source-of-record, persistence choice, tenancy/multi-user model, who
-  triggers or owns an action? Those decisions belong in an ADR (`adr_add`),
+  triggers or owns an action? Those decisions belong in an ADR (`/arknet:adr`),
   not in what a term *means*. Not every system-behaviour sentence is an
   architecture decision, though: *how the system is built* -> ADR, *what
   the system does* -> requirement (see **Rule-free** above). Give-away
@@ -987,15 +844,16 @@ checklists are what `/arknet:store-review` runs for these types.
   named capacity someone occupies? A functional designation registered as
   an actor is a role filed in the wrong resource. Give-away: the name
   answers "what does it do here?" rather than "what is it?".
-- **`type` correct** -- `HUMAN` / `SYSTEM` / `LEGAL` / `GROUP`, and each
-  means something specific: `LEGAL` is a legal person (company,
-  association), `GROUP` a group without a legal form of its own
-  (department, team). A department filed as `LEGAL`, or an external service
-  filed as `HUMAN` because a person operates it, is a finding -- and one
-  with no in-place fix, since `actor_update` cannot change `type`. Say so in
+- **Type correct** -- `HumanActor` / `SystemActor` / `LegalActor` /
+  `GroupActor`, and each means something specific: `LegalActor` is a legal
+  person (company, association), `GroupActor` a group without a legal form
+  of its own (department, team). A department filed as `LegalActor`, or an
+  external service filed as `HumanActor` because a person operates it, is a
+  finding -- and one with no in-place fix, since no update changes a
+  resource's type. Say so in
   the finding, and say what the correction costs rather than leaving "no
-  in-place fix" to read as "no fix": `actor_delete` plus a fresh
-  `actor_add`, after clearing every `filledBy` that names it and with
+  in-place fix" to read as "no fix": an `arkres:Delete` plus a fresh
+  `arkres:Create`, after clearing every `filledBy` that names it and with
   those occupancies restored afterwards. The replacement is a different
   resource under a new code: the old `ACTOR-n` stays taken and is never
   handed out again, so whatever outside the store named it -- a note, a
@@ -1014,7 +872,7 @@ checklists are what `/arknet:store-review` runs for these types.
   `store_check`'s `ROLE_TERM_DUPLICATE` compares roles against glossary
   terms and never looks at an actor name, so this one is read by hand.
 - **Not a glossary term in disguise** -- and the reverse: an actor whose
-  *meaning* is itself worth defining may deserve a `term_add` as well. The
+  *meaning* is itself worth defining may deserve a glossary term as well. The
   two are independent; neither implies the other. A finding here is "should
   this also be a term?", never "this should have been a term instead".
 
@@ -1043,8 +901,8 @@ checklists are what `/arknet:store-review` runs for these types.
 - **Occupancy stated or deliberately open** -- `filledBy` empty is allowed
   and often right (a role exists independently of who fills it). The
   finding is not "unfilled" but "unfilled and nobody asked": where the
-  carrier is known, recording it costs one `actor_add` and one
-  `role_update`.
+  carrier is known, recording it costs one `submit`: an `arkres:Create` of
+  the actor and an `arkres:AddTo` of `arkact:filledBy` on the role.
 - **Description carries the function** -- does `description` say what this
   role is responsible for, or does it restate the name? A role whose
   description adds nothing cannot be told apart from a similar one by a
@@ -1067,7 +925,8 @@ text shown and confirmed, per the definition above, not merely discussed:
   order runs the other way round -- see "Elicitation order is not write
   order" at the top.
 - Domain terms in a requirement's or use case's text that have no term yet:
-  `term_add` first, then `req_link_term`/`uc_link_term`.
+  create the term first (or in the same document), then add it to
+  `arkreq:usesTerm` of the requirement or use case.
 - After writing, report crisply **what changed and which code**
   (`FR-3`, `UC2`, `TERM-5`) -- not a full restatement of the content.
 
@@ -1091,7 +950,7 @@ invisible to it. Run `text_search` for the old wording across the whole
 project -- a substring match over every literal, regardless of any edge --
 and treat every hit as a candidate to update, the same way a `store_check`
 `ORPHAN` hint is a candidate rather than a finding. Only
-fall back to re-reading `req_list`/`uc_list`/`term_list` from memory for
+fall back to re-reading the `resource_list` listings for
 aspects neither tool covers (e.g. wording conflicts between two requirements that
 share no explicit link) -- do not use manual re-reading as the primary
 method now that the tools exist.
@@ -1111,16 +970,16 @@ text the user confirms already names the term instead of the list.
     transitions, mandatory-field consequences) stays in the draft.
   - No term carries the list, whether other requirements or use cases
     repeat it or nothing does -> the term is missing: settle it as its own
-    item and `term_add` it first, then link it from the draft.
+    item and create it first, then link it from the draft.
   - Every other requirement or use case that repeats the list is a ripple
     finding, not something to rewrite on the side: name it under "Ripple
     found" below. Replacing the list there changes that resource and goes
     through the same settle-then-write as any other change, with the same
     vocabulary/rule boundary -- only the bare list gives way to the term.
 
-  Link with `usesTermCodes` on `req_add`/`uc_add`; on an existing resource
-  use `req_link_term`/`uc_link_term` -- `usesTermCodes` on `req_update`/
-  `uc_update` replaces the whole link set and drops the links not
+  Link with `arkreq:usesTerm` in the create; on an existing resource add
+  the one edge with `arkres:AddTo` -- an `arkres:Update` setting
+  `arkreq:usesTerm` replaces the whole link set and drops the links not
   repeated.
 - **After the write:** in the `ORPHAN` result, read the mention findings
   that concern the resource just written -- every write, not only in a
@@ -1153,14 +1012,14 @@ A brownfield interview can surface "nobody remembers why this is the way it
 is". This is **not** modelled as its own requirement status -- a requirement
 without a testable done-when would fail every full-set audit, which would be
 a permanent special case in the store (and `RequirementStatus` only knows
-`PROPOSED`/`ACCEPTED` anyway, see above). Instead it stays an interview
+`Proposed`/`Accepted` anyway, see above). Instead it stays an interview
 **interim state** (conversation/todo, not in the store) until it reaches one
 of two outcomes:
 
 - **Actually wanted** -> create a real requirement with a real done-when
   (same path as greenfield, the code was only the conversation starter).
-- **Not wanted/dead** -> do not create a requirement. No delete tool
-  needed -- it never existed in the store.
+- **Not wanted/dead** -> do not create a requirement. Nothing to delete is
+  left -- it never existed in the store.
 
 ## Scope boundary
 
@@ -1168,7 +1027,8 @@ of two outcomes:
   `/arknet:adr`. If the user drifts into HOW: name it and offer the handoff
   to the ADR skill, keep this conversation on WHAT & WHY.
 - Use cases belong here (Cockburn flows, linked to requirements via
-  `realises`). User stories do not -- `role_add` (see "Actor vs. role"
+  `realises`). User stories do not -- a role (see "Actor vs. role"
   above) is a modelling distinction for who/what drives a use case, not an
-  "as X I want" story format; the goal belongs in `uc_add`'s `goal` field,
+  "as X I want" story format; the goal belongs in the use case's
+  `arkreq:goal` field,
   in Cockburn's goal-in-context form.

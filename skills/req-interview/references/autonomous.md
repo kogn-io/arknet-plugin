@@ -1,9 +1,10 @@
 # Autonomous mode -- no dialogue partner
 
 This file stands on its own: the checklists below, plus the marking
-convention, are everything a run needs once the tool surface itself
-(`req_add`/`uc_add`/`term_add`/... and their parameters) is already known
-from the MCP tools' own schemas. It does not restate the interrogation
+convention, are everything a run needs once the write path itself
+(`describe <type>` for the fields, `submit` for the document) is already
+known from the MCP tools and `SKILL.md`'s "The artifacts and their tools".
+It does not restate the interrogation
 protocol in `SKILL.md` -- that protocol's pacing (one question at a time,
 draft-then-confirm) does not apply here.
 
@@ -89,23 +90,23 @@ Then the quality attributes (ISO/IEC/IEEE 29148):
   timeout paths?
 - Unambiguity -- readable more than one way?
 - Consistency -- conflicts with another requirement/use case/term (check
-  against `req_list`/`uc_list`/`term_list`, not in isolation)?
-- Testability -- at least one objective `acceptanceCriteria` entry, not a
-  restatement of `description`?
+  against the `resource_list` listings, not in isolation)?
+- Testability -- at least one objective acceptance criterion, not a
+  restatement of the description?
 - Rationale -- states *why*, not a restatement of *what*; missing is an
   `ASSUMPTION:` candidate, not a field left empty.
 - Dependencies -- what does it presuppose/affect?
 - Non-functional aspects -- performance, security, scalability, failure
   behaviour considered against the existing NFR set?
 - Priority differentiation -- does it genuinely differ from the rest, or
-  is `MUST_HAVE` a placeholder? What breaks if this is cut?
+  is `MustHave` a placeholder? What breaks if this is cut?
 - Type classification -- FR vs. NFR vs. Constraint, see the test below.
 - Enumeration lives once, in a term -- a list of three or more values,
-  fields or states is named via a term and linked (`usesTermCodes` at
-  creation, `req_link_term`/`uc_link_term` on an existing resource --
-  `usesTermCodes` on an update replaces every link), not repeated;
-  `text_search` each value before writing; link only a term whose
-  definition names the values, `term_add` first if none does. The rule
+  fields or states is named via a term and linked (`arkreq:usesTerm` in
+  the create, `arkres:AddTo` on an existing resource -- an `arkres:Update`
+  setting it replaces every link), not repeated; `text_search` each value
+  before writing; link only a term whose definition names the values,
+  create the term first if none does. The rule
   about the values (what they allow, forbid or trigger, mappings,
   transitions, invariants) stays in the requirement with its acceptance
   criteria -- only the vocabulary moves.
@@ -127,12 +128,12 @@ self-set NFRs are phrased binary too, for testability.
 Cockburn completeness:
 
 - Trigger clear? Primary/supporting role correct and already registered
-  (`role_add` before `uc_add`) -- the function driving it, not just
+  (the role created before the use case) -- the function driving it, not just
   whichever carrier happens to call it.
 - Goal-in-context in one sentence, no technical how.
-- Main flow (`steps`) gaplessly numbered, each step a testable state
+- Main flow (main steps) gaplessly numbered, each step a testable state
   transition.
-- Alternative/exception flows (`extensions`) -- empty run, partial
+- Alternative/exception flows (extensions) -- empty run, partial
   failure, timeout, abort considered?
 - `realises` link -- at least one step fulfils an existing FR/NFR? A
   missing link is an `ASSUMPTION:` candidate ("no requirement in the
@@ -146,7 +147,8 @@ Cockburn completeness:
 
 ## Checklist per glossary term
 
-- Unambiguous against existing terms (`term_list` first) -- no hidden
+- Unambiguous against existing terms (`resource_list` on `skos:Concept`
+  first) -- no hidden
   synonym or homonym?
 - Unambiguous against established external meaning, even with no local
   hit -- does the label already carry an industry-standard connotation
@@ -174,10 +176,10 @@ Cockburn completeness:
 - Carrier, not function -- exists whether or not the project models it
   (person, organisation, system), answers "what is it", not "what does it
   do here".
-- `type` correct (`HUMAN`/`SYSTEM`/`LEGAL`/`GROUP`) -- no in-place fix once
-  written, so get it right before `actor_add`; a wrong-typed actor found
-  later is an `ASSUMPTION:` note plus a named
-  correction path (`actor_delete` + fresh `actor_add`, after clearing
+- Type correct (`HumanActor`/`SystemActor`/`LegalActor`/`GroupActor`) --
+  no in-place fix once written, so get it right before the create; a
+  wrong-typed actor found later is an `ASSUMPTION:` note plus a named
+  correction path (`arkres:Delete` + fresh `arkres:Create`, after clearing
   every `filledBy` that names it and restoring those occupancies), not a
   silent leave-as-is. Price the path in the same note, since nobody is
   there to ask: the replacement carries a new code -- the old `ACTOR-n`
@@ -193,7 +195,7 @@ Cockburn completeness:
 
 - Anti-rigid function, not a proper name -- survives a change of
   occupant?
-- Named by at least one use case (`primaryRole`/`supportingRoles`) -- a
+- Named by at least one use case (`primaryRole`/`supportingRole`) -- a
   role with no driving use case in the document is not written in on
   spec.
 - Distinct from every other role already written this run.

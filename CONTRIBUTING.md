@@ -61,8 +61,8 @@ Things to raise in an issue first:
   frontmatter field for plugin-bundled agents. Give such a subagent arknet
   access by listing the tool names in its `tools:` field. Claude Code
   prefixes a server from a plugin's `.mcp.json` with the plugin name, so
-  the server this plugin ships surfaces as `mcp__plugin_arknet_arknet__req_add`,
-  not `mcp__arknet__req_add` -- the shorter form only exists when a user
+  the server this plugin ships surfaces as `mcp__plugin_arknet_arknet__submit`,
+  not `mcp__arknet__submit` -- the shorter form only exists when a user
   registered the daemon themselves under the name `arknet`. Listing only the
   short form leaves the subagent of a plugin user with no arknet tool at
   all, and no error says so; list both forms for every tool. Either form
@@ -119,9 +119,9 @@ Things to raise in an issue first:
   questions apart -- the live schema and the baseline answer what a tool
   *takes*, never what it *does*. Where one description departs from its
   siblings, that departure is itself the finding, not a licence to believe
-  the minority: `actor_delete` and `term_delete` say nothing about the code
-  staying taken while the six other `*_delete` tools say it outright, and
-  the service keeps every code taken regardless. Behaviour verified that way
+  the minority: a description that is silent on a rule its sibling
+  descriptions state outright (say, that a deleted resource's code stays
+  taken) is most likely the one that fell behind the code. Behaviour verified that way
   may be documented here even where the description does not carry it --
   name the source in the pull request, and file an issue in the service repo
   so the description catches up.
