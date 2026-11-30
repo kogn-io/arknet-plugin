@@ -26,7 +26,8 @@ completely or not at all, and `describe arkarch:ADR` is the authoritative answer
 record holds -- its fields with cardinality, its children (consequences, considered options),
 its edges, its rules (status transitions, the fields frozen once decided, the date default)
 and a runnable example. Read it before the first write of a session instead of relying on a
-field list here.
+field list here. Pass `actor` to `submit` only when the user has named an actor code in this
+session -- never guess one, never ask for one.
 
 | Tool / activity | Purpose |
 |---|---|
