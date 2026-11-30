@@ -74,11 +74,10 @@ which `store_check`'s language check reports `LANGUAGE: not checked` and is
 silently off.
 
 An optional last step explains how to **name who writes**: the code of an
-actor from the project's own register, sent as the `X-Arknet-Actor` header in
-a project-local MCP configuration or as the `actor` parameter of `submit`
-(never in the plugin's shared `.mcp.json`; see "Name who writes" under
-[MCP Tools](#mcp-tools)). It never guesses a code and never creates an actor
-for it.
+actor from the project's own register, passed as the `actor` parameter of
+`submit` and kept for later sessions as one line in the routing block (see
+"Name who writes" under [MCP Tools](#mcp-tools)). It never guesses a code and
+never creates an actor for it.
 
 Same dialogue discipline as `/arknet:req-interview`: one question at a time,
 each with the skill's own proposal attached (label from the repository name,
@@ -165,8 +164,9 @@ transitions `describe arkarch:ADR` declares: `PROPOSED -> ACCEPTED`,
 `PROPOSED -> REJECTED`, `ACCEPTED -> DEPRECATED`, `ACCEPTED -> SUPERSEDED` and
 the undo `SUPERSEDED -> ACCEPTED`. The step to `SUPERSEDED` always needs a
 named successor, so one `arkres:Update` sets the status and the
-`supersededBy` edge together, in one document; the successor must already be
-`ACCEPTED`. Judging whether a decision is still in force is therefore a plain
+`supersededBy` edge together, in one document; the successor must be
+`ACCEPTED` -- accepting it in the same document counts. Judging whether a
+decision is still in force is therefore a plain
 status read again; `resource_get`'s `supersededBy` field additionally names
 which decision replaced it. A mistyped supersession has a narrow regret path
 back: an `arkres:Update` that sets the status to `ACCEPTED` and clears
@@ -477,9 +477,9 @@ anchored at your current session's start directory -- the daemon is shared
 across all projects on the machine, one project per repository.
 
 The distribution file deliberately carries no `X-Arknet-Actor` header: an
-actor code only counts in the project that assigned it, so naming the actor
-who writes belongs in a project-local MCP configuration (see "Name who
-writes" under [MCP Tools](#mcp-tools); `/arknet:init` offers it).
+actor code only counts in the project that assigned it, so the skills pass
+it per call as the `actor` parameter of `submit` (see "Name who writes" under
+[MCP Tools](#mcp-tools); `/arknet:init` offers it).
 
 ## Compatibility check
 
@@ -768,23 +768,26 @@ shape per type is `describe`'s answer.
 ### Name who writes (optional)
 
 A write through `submit` can name the actor it comes from: the business code
-of an actor in the project's own actor register, such as `ACTOR-3`, in the
-`X-Arknet-Actor` header next to the anchor header, or in the optional `actor`
-parameter of `submit`, which overrides the header for one call. The server
-records that actor as the creator of every history entry the write adds;
-`resource_history` shows it per entry, or `actor not given`, together with the
+of an actor in the project's own actor register, such as `ACTOR-3`, passed as
+the optional `actor` parameter of `submit`. The server records that actor as
+the creator of every history entry the write adds; `resource_history` shows
+it per entry, or `actor not given`, together with the
 client software the MCP handshake named (`clientInfo`).
 
 - Find the code with `resource_list` on `arkact:Actor`; never guess one and
   never create an actor just to have one to name. A code that names no actor
   of the project rejects the write.
-- No header, an empty header and no parameter all mean no actor: the write is
-  applied, its entries carry no creator.
-- A code counts only in the project that assigned it. Set the header **per
-  project**, in a project-local MCP configuration -- never in the plugin's
-  `.mcp.json` or any configuration that applies to several projects.
-  `/arknet:init` offers this as an optional step.
-- Both values are self-reported and verified by nobody, like the anchor.
+- No parameter means no actor: the write is applied, its entries carry no
+  creator.
+- A code counts only in the project that assigned it. `/arknet:init` offers,
+  as an optional step, to pick the code once and keep it as one line in the
+  project's `CLAUDE.md` routing block, where every later session reads it;
+  the skills then pass it on each `submit`.
+- The server also reads an `X-Arknet-Actor` header (the parameter wins for
+  one call). The plugin does not use it: its `.mcp.json` applies to every
+  project, and carrying the header from a project-local configuration means
+  registering the daemon a second time -- two full tool sets in one session.
+- The code is self-reported and verified by nobody, like the anchor.
 
 ### Reading
 

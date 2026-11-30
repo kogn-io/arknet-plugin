@@ -264,7 +264,9 @@ type never changes afterwards.
   already filling the role -- is rejected (`already holds`). Read the
   resource first (`resource_get`) rather than adding blind.
 - **Children.** Acceptance criteria, main steps and extensions are children
-  their resource owns, ordered by position. `arkres:AddTo` adds one,
+  their resource owns, ordered by position. `arkres:AddTo` adds one -- with
+  `arknet:position n` on the new child it is inserted at `n` and the later
+  children move down, without a position it is appended;
   `arkres:UpdateIn` corrects one in place (it keeps its IRI and position; a
   tagged value replaces only its language), `arkres:RemoveFrom` drops one by
   position, with every language variant -- positions count in the state
@@ -280,8 +282,8 @@ type never changes afterwards.
   into it.
 - **Who writes** -- `submit` takes an optional `actor` (an `ACTOR-n` code of
   this project's actor register) recorded on the history entries. Pass it
-  only when it is known (`/arknet:init` sets it up per project); never guess
-  one.
+  only when the project's `CLAUDE.md` routing block names one (`/arknet:init`
+  writes that line); never guess one.
 
 A minimal document, a term and a requirement using it:
 
@@ -545,10 +547,13 @@ One `arkres:Create` creates the complete use case, its steps included.
   trigger, pre-/postcondition, replaces the primary role (it cannot be
   cleared -- a use case always has exactly one) or the supporting roles. A
   step's text or its `realises` edges are corrected in place with
-  `arkres:UpdateIn` by position; steps are appended with `arkres:AddTo` and
-  taken out with `arkres:RemoveFrom`, the survivors renumbered gap-free.
-  There is no move activity: changing the order means removing and adding
-  steps. Use these to fix a use case found wanting during a full-set audit
+  `arkres:UpdateIn` by position; a missing step is added with `arkres:AddTo`
+  -- with `arknet:position n` it is inserted at `n` and the later steps move
+  down (their IRIs, texts and `realises` edges stay), without a position it
+  is appended -- and a step is taken out with `arkres:RemoveFrom`, the
+  survivors renumbered gap-free. There is no move activity: moving an
+  existing step is a `RemoveFrom` plus an `AddTo` at the target position, and
+  the moved step gets a new IRI. Use these to fix a use case found wanting during a full-set audit
   instead of creating a duplicate.
 - **Delete** -- removes the whole use case, its steps included. A use case
   carries no status, so a deleted one leaves no trace of ever having been

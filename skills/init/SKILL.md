@@ -126,7 +126,8 @@ Rules for writing it:
   after this skill; the two write different things and never need an order.
 - **Idempotent.** The `<!-- arknet:init -->` / `<!-- /arknet:init -->` pair is
   there so a later run can *recognise* the block: on re-run, replace
-  everything between the markers in place instead of appending a second copy.
+  everything between the markers in place instead of appending a second copy
+  -- keeping the `actor` line of step 4, if the block carries one.
   If the markers are absent, append the block at the end of the file.
 - **Nothing that the store already holds** goes in: no label, no languages,
   no anchor path, no description. A copy of a stored field drifts from the
@@ -153,24 +154,37 @@ anything else.
   `arkact:Actor` and propose one from what the user says (the user, a named
   agent). **Never guess a code, and never create an actor just to have one to
   name.** If the register is empty or nothing fits, say so and skip the step.
-- Two ways to carry it, both self-reported and verified by nobody: the
-  `X-Arknet-Actor` header next to the anchor header, set in a **project-local**
-  MCP configuration, or the `actor` parameter of `submit`, which wins over the
-  header for one call.
-- **Never write it into the plugin's own `.mcp.json`**, and never into any
-  configuration that applies to several projects: a code counts only in the
-  project that assigned it, and a header applied everywhere would send the
-  wrong project's code. The distribution file keeps the anchor header only.
-- Show the user the exact line before touching any file, and say which file it
-  goes into; if they would rather not, `actor` per call is the fallback and
-  needs no file at all.
+- It travels as the `actor` parameter of `submit`, on every call that should
+  carry it. The value is self-reported and verified by nobody, like the
+  anchor.
+- **Where the code is kept for later sessions:** once the user confirms a
+  code, add one line inside the routing block of step 3, just before the
+  closing marker:
+
+  ```markdown
+  Writes through `submit` in this project pass `actor` `ACTOR-3`.
+  ```
+
+  This is the one addition the block takes beyond its verbatim text: the
+  choice of writer is not a field of any stored resource, so it copies
+  nothing the store holds, and the code is never reassigned, so the line
+  cannot come to name a different actor. On a re-run, step 3 keeps this
+  line when it replaces the block. Show the user the line and the file
+  before writing it.
+- **No header, no second server entry.** Do not put an `X-Arknet-Actor`
+  header into the plugin's own `.mcp.json` -- a code counts only in the
+  project that assigned it -- and do not register the daemon a second time in
+  a project-local MCP configuration just to carry the header: that gives the
+  session two full tool sets, and every write through the plugin's server
+  stays unattributed anyway.
 
 ## Running it again
 
 Safe by design, and the normal way to fix an incomplete registration: step 1
 reports the resolved project instead of registering anything, step 2 becomes
 a `project_update` offer for the fields still empty, step 3 replaces the
-marked block with the current wording. Nothing is duplicated and nothing is
+marked block with the current wording (keeping its `actor` line). Nothing is
+duplicated and nothing is
 overwritten outside the markers.
 
 ## Scope boundary

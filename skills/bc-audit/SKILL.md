@@ -125,9 +125,9 @@ agent and the user.
    has to mention to draw the boundary, gets an `arkddd:delimitsTerm` edge
    instead -- never a language term edge. Show the user the document
    before submitting it. The document is applied completely or not at all;
-   the answer names the `BC-n` code the store assigned. If the project
-   names its writers, pass the `actor` code `/arknet:init` set up -- never
-   guess one.
+   the answer names the `BC-n` code the store assigned. If the project's
+   `CLAUDE.md` routing block names an `actor` code (`/arknet:init` writes that
+   line), pass it to `submit` -- never guess one.
 5. **Ripple check.** `impact_analysis` on every term just linked to the
    new Bounded Context -- does the new boundary cut across a `usesTerm`/
    `realises` edge that used to be uncontroversial? Surface anything it

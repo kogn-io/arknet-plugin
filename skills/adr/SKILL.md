@@ -35,7 +35,7 @@ field list here.
 | `resource_get ADR-n` | A single decision's full text, its children in order, every edge -- `relatedTo` merged from both sides -- and the incoming edges, so also which decision a `supersededBy` points from. |
 | `arkres:Create` | Records a new decision. Always starts `PROPOSED` (the shape's initial status); a document cannot create it in any other status. |
 | `arkres:Update` | `arkres:set`/`arkres:clear` on fields of the record -- text corrections, the status transitions, `supersededBy` (see "Lifecycle"). |
-| `arkres:AddTo` / `arkres:RemoveFrom` / `arkres:UpdateIn` | Append a consequence or considered option, take one out, patch one in place by position; add or remove one edge of a reference list (see "Correcting a decision"). |
+| `arkres:AddTo` / `arkres:RemoveFrom` / `arkres:UpdateIn` | Append (or, while `PROPOSED`, insert at a position) a consequence or considered option, take one out, patch one in place by position; add or remove one edge of a reference list (see "Correcting a decision"). |
 | `arkres:Delete` | Removes a record entered by mistake -- see "Deleting a decision" below. |
 | `adr_check` | Reads the whole corpus and reports what a machine can decide about it, in two separated blocks and without changing anything -- `Facts` (a `decisionDate` on a decision not yet taken, no consequence or no considered option recorded, an option space with nothing `CHOSEN` on a decision that was taken, a decision that addresses no requirement and affects no bounded context -- expected, not a defect, for a decision that is genuinely project-wide (see the `affectsContext` bullet below) -- an `ADR-n` named in the prose the project does not hold or that no `supersedes`/`supersededBy`/`relatedTo` edge backs) and `Suspicions` (tracker references, address/port literals, status prose, near-identical titles -- each a hint, not a defect). Also names, in its own output, what it does not check: whether a record bundles more than one decision, whether two records contradict each other, whether a consequence says anything, whether a `decision` field's sentences beyond the first each add a determination the first does not already carry rather than repeating it or anticipating a consequence, and what the other language variant says -- it reads one variant per field (`displayLocale`, default: the project's language), so a pattern present only in a variant this run did not read is not found; in a multilingual store, run it again for the other language. Read this first (see "Read everything first" below) -- its `Facts` replace the mechanical half of several review rules below; its `Suspicions` and not-checked list still need a reader's judgement, never a status change on their own. |
 
@@ -279,7 +279,9 @@ The Update goes on the **older** decision and names the newer one:
 accepted in the same document (the condition sees the state after the document), but only once
 it is genuinely decided. A decision cannot supersede itself. If the supersession is right but
 names the wrong successor, an Update that sets `supersededBy` to the right decision corrects it
-while the status stays `SUPERSEDED`.
+while the status stays `SUPERSEDED`. Point it only at a decision that is `ACCEPTED` after the
+document -- already, or accepted in the same document: a re-point takes no transition, so the
+condition above does not run and the store accepts any successor status without checking it.
 
 ## Un-superseding a decision
 
@@ -316,7 +318,10 @@ in `Proposed`:
   From `ACCEPTED` on, a rejected text change means: record the correction as a new decision and
   supersede the original with it instead of trying to edit it.
 - **Appending a consequence or considered option** (`arkres:AddTo`) is allowed in *every* status
-  -- adding a consequence noticed only later is not the same as rewriting one.
+  -- adding a consequence noticed only later is not the same as rewriting one. With
+  `arknet:position n` on the new child it is inserted at `n` and the later ones move down, but
+  only while `PROPOSED`; from `ACCEPTED` on the list takes new children only after the last one,
+  so add without a position (it is appended).
 - **Taking one out** (`arkres:RemoveFrom`) is possible **only while `PROPOSED`, with no
   translation exemption** -- a removal is never a translation, so from `ACCEPTED` on nothing is
   ever removed. The children after it move up; the positions renumber. This is the way out for a

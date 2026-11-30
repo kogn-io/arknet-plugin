@@ -38,10 +38,10 @@ complete a pair.
 
 | Tool | Role |
 |---|---|
-| `resource_list` (`type` = `arkddd:BoundedContext`, `arkddd:ContextRelationship`) | Read every registered Bounded Context first -- the pool of pairs this skill can map -- and every recorded relationship. A relationship has no business code and no label: it is listed under its IRI (or the prefixed name of it), which is also the handle `resource_get` and an `arkres:Delete` take; the compact line does not show its contexts or type, so list relationships with `full: true`. |
+| `resource_list` (`type` = `arkddd:BoundedContext`, `arkddd:ContextRelationship`) | Read every registered Bounded Context first -- the pool of pairs this skill can map -- and every recorded relationship. A relationship has no business code and no label: it is listed under its IRI (or the prefixed name of it), which is also the handle `resource_get`, an `arkres:Update` and an `arkres:Delete` take; the compact line does not show its contexts or type, so list relationships with `full: true`. |
 | `resource_get` | Read a context in full, including its incoming edges -- every `ContextRelationship` naming it as `upstream` or `downstream` -- or a relationship in full (its `upstream`, `downstream` and `relationshipType`), before proposing a new one. Takes up to 50 handles per call. |
 | `describe arkddd:ContextRelationship` | The relationship's fields and the runnable example document. Read it before the first write of a run. |
-| `submit` | The one write path. An `arkres:Create` of an `arkddd:ContextRelationship` with `arkddd:upstream`, `arkddd:downstream` (contexts named by code, `<BC-2>`) and `arkddd:relationshipType` records a confirmed relationship -- the store never judges which type applies. **Not idempotent:** a second Create with the same (upstream, downstream, relationshipType) triple stores a second relationship, because no shape limits a triple to one -- so step 2 below checks the recorded relationships of the pair before every write. Two different types between the same pair are two distinct relationships by design. An `arkres:Delete` of a relationship resource (named by its IRI) removes it. This skill corrects a relationship by a Delete of the wrong one and a Create of the right one, in one document, so the history shows a replaced classification rather than an edited one. If the project names its writers, pass the `actor` code `/arknet:init` set up -- never guess one. |
+| `submit` | The one write path. An `arkres:Create` of an `arkddd:ContextRelationship` with `arkddd:upstream`, `arkddd:downstream` (contexts named by code, `<BC-2>`) and `arkddd:relationshipType` records a confirmed relationship -- the store never judges which type applies. **Not idempotent:** a second Create with the same (upstream, downstream, relationshipType) triple stores a second relationship, because no shape limits a triple to one -- so step 2 below checks the recorded relationships of the pair before every write. Two different types between the same pair are two distinct relationships by design. A recorded relationship whose type or direction turns out wrong is corrected by an `arkres:Update` on that relationship resource (named by its IRI), setting `arkddd:relationshipType`, `arkddd:upstream` or `arkddd:downstream` -- none of them is immutable, so the resource keeps its IRI and `resource_history` shows the old and the new classification as two versions of it; a Delete plus a Create would start an unrelated resource and lose that history. An `arkres:Delete` of a relationship resource is only for a relationship that should not exist at all. If the project's `CLAUDE.md` routing block names an `actor` code (`/arknet:init` writes that line), pass it -- never guess one. |
 | `impact_analysis` | Optional context on either Bounded Context before or after linking -- what already references it -- but this tool does not itself propagate through the relationship just created; treat any ripple reasoning about the relationship as yours, not the tool's. |
 
 The eight `arkddd:relationshipType` values: `arkddd:Partnership`,
@@ -69,9 +69,9 @@ any tool infers.
    whether the user wants to record an *additional* edge (rare -- e.g. two
    contexts holding both a Shared Kernel and a separate Open Host Service
    for a different concern) or whether this is actually a correction to the
-   existing one -- a correction is an `arkres:Delete` of the wrong
-   relationship resource and an `arkres:Create` of the right one, in one
-   `submit` document.
+   existing one -- a correction is an `arkres:Update` of that relationship
+   resource (type or direction), which keeps its IRI and history, not a
+   Delete plus a Create.
 3. **Elicit the relationship, one pair at a time.** Give your own read
    first, grounded in what the two contexts' `domainVision` and glossary
    terms actually say (never invented) -- e.g. "X calls Y's API and adapts
@@ -194,8 +194,8 @@ exist, and B2 covers the ones that do not.
 
 Review mode **writes nothing** -- no `submit` of any kind, not even to
 reverse a direction C2 shows is backwards. Correcting a relationship is
-elicitation mode's Delete-then-Create, on the user's decision, in a later
-turn.
+elicitation mode's `arkres:Update` of that relationship, on the user's
+decision, in a later turn.
 
 ## Autonomous mode: no dialogue partner
 
