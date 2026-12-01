@@ -178,8 +178,10 @@ supersession.
 (name, context, decision, decision date, consequences, considered options)
 only while a decision is `PROPOSED` -- from `ACCEPTED` on, what stays writable is
 its reference lists (`addressesRequirement`/`affectsContext`/`usesTerm`/`relatedTo`),
-a further language for a field that never carried it (a translation, not a
-correction), and a consequence or considered option *appended* to what is
+a further language none of name, context and decision carries yet (a
+translation, not a correction -- judged for the three together, so translate
+them in one document; a consequence or considered option is judged on its
+own), and a consequence or considered option *appended* to what is
 already recorded. The `PROPOSED` window applies to taking a consequence or
 considered option out again (`arkres:RemoveFrom`), with no
 translation exemption.
@@ -332,8 +334,9 @@ asymmetry. Creating a relationship is **not** idempotent over the exact
 (upstream, downstream, relationshipType) triple -- a second `arkres:Create`
 with the same three values stores a second relationship, because no shape
 limits a triple to one -- so the skill checks the recorded relationships of
-the pair first. A recorded relationship is removed with an `arkres:Delete`
-of that relationship resource.
+the pair first. A recorded relationship is corrected (type or direction)
+with an `arkres:Update` of that relationship resource, which keeps its IRI
+and history, and removed with an `arkres:Delete` of it.
 
 Like `/arknet:bc-audit`, it carries a second, write-free **review mode** for
 the edges already recorded -- the elicitation's own question put back to each
@@ -871,7 +874,7 @@ client software the MCP handshake named (`clientInfo`).
   term's label -- a report only, never a rejection, since the two resource
   types stay independent of each other. `STEP_ACCEPTANCE` reports every
   main-flow use-case step that no acceptance criterion stands behind, along
-  the two-hop backwards path step -> `stepRealises` -> requirement ->
+  the two-hop backwards path step -> `arkreq:realises` -> requirement ->
   `acceptanceCriterion` (the criterion hangs off the requirement, not off the
   step), and keeps its two cases in two tables: a step realising no
   requirement at all is a missing edge, a step whose realised requirements

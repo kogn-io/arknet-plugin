@@ -64,9 +64,9 @@ checked later.
    that wrote them. An agent that argued for a record's wording an hour ago
    will read that wording as settled; it finds nothing because it already
    agrees. One subagent per resource type, running in parallel.
-4. **Findings stay in the report.** This skill calls no `_add`, `_update`,
-   `_set_status`, `_link_*`, `_delete` or `_supersede` tool, for any resource
-   type, ever -- not even to correct something a finding makes obvious. Ask the
+4. **Findings stay in the report.** This skill never calls `submit` or a
+   writing `project_*` tool, for any resource type, ever -- not even to
+   correct something a finding makes obvious. Ask the
    user where the report goes (a file, or a comment on an issue they name) and
    put it there; never post it anywhere on your own initiative. What follows
    from a finding is the user's call, made against the specialist skill.

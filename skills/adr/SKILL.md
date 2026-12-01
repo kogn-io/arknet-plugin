@@ -311,9 +311,13 @@ in `Proposed`:
 - **`name`/`context`/`decision`/`decisionDate`, and the text, `consequenceType` or `outcome` of
   an existing consequence or considered option** (an existing child is patched in place with
   `arkres:UpdateIn`, named by its position as `resource_get` shows it) **are correctable only
-  while the decision is `PROPOSED`** -- **unless** the document writes a language that field or
-  child has never carried before, which counts as a translation and is allowed in *every* status;
-  correcting the wording of a language the field already carries stays `PROPOSED`-only. Changing
+  while the decision is `PROPOSED`** -- **unless** the document writes a language that is new, which
+  counts as a translation and is allowed in *every* status. "New" is judged per group, not per
+  field: `name`, `context` and `decision` take a language only while **none** of them carries it
+  yet, so translate all three in **one** document -- once one of them carries the language (say a
+  first document set only `name@en`), a later `context@en` or `decision@en` is rejected. A
+  consequence or considered option is judged on its own: it takes a language that child does not
+  carry yet. Correcting the wording of a language already carried stays `PROPOSED`-only. Changing
   `consequenceType`/`outcome` is **never** exempt, regardless of language, once the decision is no
   longer `PROPOSED` -- classification is a judgement on the decision, not a fact of its wording.
   From `ACCEPTED` on, a rejected text change means: record the correction as a new decision and
