@@ -84,7 +84,9 @@ owning skills (`/arknet:req-interview`, `/arknet:adr`, `/arknet:context-map`,
    (e.g. before answering "is X still called that anywhere?"), not as a
    fifth call to run on every pass. `resource_list` on
    `arkddd:BoundedContext` for every registered context, set against
-   `resource_list` on `arkddd:ContextRelationship` (`full: true`): a context
+   `resource_list` on `arkddd:ContextRelationship` (`full: true`; at most 50
+   per call -- when the answer says more are not shown, call again with the
+   `offset` it names): a context
    named as neither `upstream` nor `downstream` by any relationship has
    none recorded. A context with no relationship is a **hint**, not a
    defect -- some contexts are legitimately unrelated to any other. Report it

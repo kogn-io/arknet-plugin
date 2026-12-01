@@ -57,7 +57,10 @@ lines in a file, read back with `resource_list`/`resource_get`.
   would be reworded, but the literal under the new tag is not skipped.
 - **Every text literal carries its own language tag** (`"Order"@en`). There
   is no language argument and no fallback to the project's default: an
-  untagged literal in a multilingual field is rejected. A second language is
+  untagged literal in a multilingual field is rejected. The exception is
+  `arkreq:qualityCategory`, a plain string written without a tag
+  (`"performance"`): a tagged value only draws a warning, but it is fixed at
+  creation and cannot be corrected afterwards. A second language is
   a second literal under its own tag -- in the same `arkres:Create`, or later
   in an `arkres:Update` whose `arkres:set` names the field with the new tag.
   A tagged value replaces only the literal under that tag; every other
@@ -426,8 +429,8 @@ listing cannot settle the question.
 - **Priority** (optional, MoSCoW) -- `arkreq:MustHave` |
   `arkreq:ShouldHave` | `arkreq:CouldHave` | `arkreq:WontHave`.
 - **Quality category** (`arkreq:qualityCategory`, **only** on a
-  non-functional requirement) -- free text, e.g. "performance", "security".
-  Fixed at creation, like the type.
+  non-functional requirement) -- free text without a language tag, e.g.
+  `"performance"`, `"security"`. Fixed at creation, like the type.
 - **Rationale** (`arkreq:rationale`, optional) -- *why* this requirement
   exists, not a restatement of what it does (e.g. "so that a caller can undo
   a mistaken order without calling support"). This is the knowledge that is

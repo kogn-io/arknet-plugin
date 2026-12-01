@@ -317,7 +317,9 @@ in `Proposed`:
   yet, so translate all three in **one** document -- once one of them carries the language (say a
   first document set only `name@en`), a later `context@en` or `decision@en` is rejected. A
   consequence or considered option is judged on its own: it takes a language that child does not
-  carry yet. Correcting the wording of a language already carried stays `PROPOSED`-only. Changing
+  carry yet. Correcting the wording of a language already carried stays `PROPOSED`-only. The
+  consequence: once a decided record carries a language in one of the three fields, a gap in
+  another of them can no longer be filled -- if it matters, record a new decision and supersede. Changing
   `consequenceType`/`outcome` is **never** exempt, regardless of language, once the decision is no
   longer `PROPOSED` -- classification is a judgement on the decision, not a fact of its wording.
   From `ACCEPTED` on, a rejected text change means: record the correction as a new decision and
@@ -355,7 +357,10 @@ carries no direction of replacement. Set in the Create or later with an `arkres:
 `arkres:set` of the list) in a `submit` document; only one direction is stored (conventionally the
 decision recorded later names the earlier one it relates to), but `arkarch:relatedTo` is a
 symmetric property, so `resource_get` reads back one merged list regardless of which side holds
-the edge. Removing it takes an `arkres:RemoveFrom` on the decision that holds it.
+the edge. Removing it takes an `arkres:RemoveFrom` on the decision that holds it; the merged list
+does not say which one that is, so try the later decision first (the convention) -- a
+`RemoveFrom` on the wrong side is rejected and, `submit` being all or nothing, changes nothing --
+then the other.
 
 ## Deleting a decision
 

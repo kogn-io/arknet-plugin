@@ -53,8 +53,9 @@ The store has no dedicated field for this yet (a structural gap, tracked
 elsewhere, not something this convention works around by inventing a
 field). Until it does, an assumption is marked in prose, in whichever field
 already carries reasoning for that resource -- `rationale` for a
-requirement or constraint, a trailing sentence in `description`, `goal`,
-`definition` where no dedicated reasoning field exists -- and always as its
+requirement, a trailing sentence in `statement` (constraint),
+`description`, `goal` or `definition` where no dedicated reasoning field
+exists -- and always as its
 own sentence, never folded into the middle of a normative one. The
 sentence starts with the literal marker `ASSUMPTION:`, so that a later,
 resource-type-independent `text_search("ASSUMPTION:")` finds every one
@@ -62,7 +63,7 @@ this run left, regardless of which field or resource carries it. State
 what was decided and why, in the same why-not-what tone as `rationale`:
 
 > ASSUMPTION: the source document names no retry limit; treated as
-> unranked (COULD_HAVE) pending confirmation.
+> unranked (`arkreq:CouldHave`) pending confirmation.
 
 Also name every assumption once more in the run's own report back to
 whoever invoked it -- the field carries it in the store, the report carries

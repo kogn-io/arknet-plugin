@@ -536,7 +536,8 @@ working tree (a directory holding a `.trig` full dump, as produced by
 `project_export`) for readers without a running server, that snapshot goes
 stale the moment the store is written again. A `Stop` hook watches for this:
 once per session, if a store-writing arknet tool (`submit`, `project_update`,
-and so on) was called and such an export directory is found
+and so on) was called -- recognised only on an MCP server whose name contains
+`arknet`, since `submit` alone is a generic tool name -- and such an export directory is found
 in the project, it adds a one-line reminder to regenerate the snapshot
 before committing. The check is silent otherwise -- no write tool called, no
 export directory found, or the nudge already fired this session produces no

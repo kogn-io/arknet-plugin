@@ -62,8 +62,8 @@ any tool infers.
    than guessing from a name fragment.
 2. **Check what's already recorded.** `resource_get` on both contexts
    (their incoming edges list every relationship naming them), or
-   `resource_list` on `arkddd:ContextRelationship` with `full: true`,
-   before proposing anything new -- and again right before writing, since
+   `resource_list` on `arkddd:ContextRelationship` with `full: true` (at
+   most 50 per call; follow the `offset` the answer names), before proposing anything new -- and again right before writing, since
    a duplicate Create is stored, not refused. If a
    relationship already exists between this exact pair, surface it and ask
    whether the user wants to record an *additional* edge (rare -- e.g. two
@@ -155,8 +155,9 @@ requirements and use cases that cross the pair. A type that cannot be
 re-derived from that material is a finding, whatever conversation produced
 it originally.
 
-Read `resource_list` on `arkddd:ContextRelationship` (`full: true`) for
-every recorded relationship and `resource_list` on
+Read `resource_list` on `arkddd:ContextRelationship` (`full: true`; at most
+50 per call -- follow the `offset` the answer names until nothing is left
+out) for every recorded relationship and `resource_list` on
 `arkddd:BoundedContext` for the contexts, then `resource_get` on each
 context in a pair whose relationship you are testing, plus `resource_list`
 on `skos:Concept`, `arkreq:Requirement` and `arkreq:UseCase` (`full:
