@@ -1,5 +1,5 @@
 ---
-description: "Read-only triage layer for vague overall-status questions ('is everything okay?', 'is the model consistent?', 'anything left to do?') that match no specific skill by name. Bundles store_check/trace_matrix (structural facts), open PROPOSED ADRs (adr_list) and mechanical ADR corpus findings (adr_check), and Bounded Contexts with no recorded context-map relationship (bc_list vs bc_link_context edges) into one report, clearly split into hard facts vs. judgement candidates, then routes on to /arknet:store-review -- the one pass that runs every resource type's reader-level rules over the whole store -- instead of duplicating any review or dialogue itself. Trigger (also DE, since the user may phrase it in German): /arknet:health-check, 'is everything okay', 'is the model/store consistent', 'anything left to do', 'give me a status overview', 'what's the state of the architecture model'; DE: 'ist alles in Ordnung', 'ist das Modell konsistent', 'gibt es noch was zu tun', 'wie ist der Stand', 'Statusuebersicht'. NOT the review itself (/arknet:store-review) and not a replacement for the interactive audits (/arknet:bc-audit, /arknet:context-map, /arknet:req-interview full-set-audit mode) -- overview and routing only, this skill never writes, never runs an interrogation dialogue and never applies a reader-level rule table. NOT for a request that already names a specific concern (a BC boundary, a context relationship, one requirement) -- go straight to the matching skill instead."
+description: "Read-only triage layer for vague overall-status questions ('is everything okay?', 'is the model consistent?', 'anything left to do?') that match no specific skill by name. Bundles store_check/trace_matrix (structural facts), open PROPOSED ADRs (resource_list on arkarch:ADR, status arkarch:Proposed) and mechanical ADR corpus findings (adr_check), and Bounded Contexts with no recorded context-map relationship (resource_list on arkddd:BoundedContext vs arkddd:ContextRelationship) into one report, clearly split into hard facts vs. judgement candidates, then routes on to /arknet:store-review -- the one pass that runs every resource type's reader-level rules over the whole store -- instead of duplicating any review or dialogue itself. Trigger (also DE, since the user may phrase it in German): /arknet:health-check, 'is everything okay', 'is the model/store consistent', 'anything left to do', 'give me a status overview', 'what's the state of the architecture model'; DE: 'ist alles in Ordnung', 'ist das Modell konsistent', 'gibt es noch was zu tun', 'wie ist der Stand', 'Statusuebersicht'. NOT the review itself (/arknet:store-review) and not a replacement for the interactive audits (/arknet:bc-audit, /arknet:context-map, /arknet:req-interview full-set-audit mode) -- overview and routing only, this skill never writes, never runs an interrogation dialogue and never applies a reader-level rule table. NOT for a request that already names a specific concern (a BC boundary, a context relationship, one requirement) -- go straight to the matching skill instead."
 ---
 
 # /arknet:health-check -- Read-Only Status Overview and Routing
@@ -35,12 +35,12 @@ approximating it here.
 |---|---|---|
 | `store_check` (`checks=["ORPHAN"]`) | Requirements no use case realises; glossary terms never referenced; constraints no requirement or use case is bound by. Report these three lists as-is. Its mentions list -- terms named in text without a backing edge (including a use case's prose fields, not just its `goal`, and an ADR's context, decision, consequences, and options) -- matches on word boundaries without stemming, so it also surfaces an everyday word used in its ordinary sense (e.g. a common noun that happens to coincide with a glossary term) alongside real gaps; read it as a candidate list for a human, not a finding on par with the other three. | Hard fact (mentions list: hint) |
 | `trace_matrix` (`withTerms=false`) | Per requirement: which use case(s) realise it. `withTerms=false` drops the per-requirement term lines, which this skill does not use and which are about half of the answer. | Hard fact |
-| `adr_list` | Every recorded decision with its status; filter the result to `PROPOSED` yourself -- the tool has no status parameter. | Hard fact |
+| `resource_list` (`type=arkarch:ADR`, `status=arkarch:Proposed`) | Every decision still `PROPOSED`, one line each with code, name and status. | Hard fact |
 | `adr_check` | Every recorded decision, checked for what is mechanically decidable and reported as `Facts`/`Suspicions` plus a not-checked list -- reads only, changes nothing. Report the `Facts` block as-is; a `Suspicion` or a not-checked entry is a candidate for `/arknet:adr`, not a finding on par with a `Fact` -- do not phrase either as a defect, and never propose a status change from either block. | Hard fact |
-| `bc_list` | Every registered Bounded Context, with its recorded `ContextRelationship` edges (see `/arknet:context-map`) shown inline -- the pool to check for missing relationships. | Judgement candidate |
+| `resource_list` (`type=arkddd:BoundedContext`, and `type=arkddd:ContextRelationship` with `full: true`) | Every registered Bounded Context, and every recorded relationship with its `upstream` and `downstream` context (see `/arknet:context-map`) -- the compact relationship line names neither, hence `full`. A context that appears as neither side of any relationship has none recorded. `resource_get` on a context shows the same from its side: its incoming edges list every relationship naming it. | Judgement candidate |
 | `text_search` | Substring search over every literal in the project, regardless of any edge. Reaches further than `store_check`'s `ORPHAN` mentions list (which matches on word boundaries): a hit here is the same kind of candidate, never a finding on its own -- route it to the specialist skill for the resource it names. | Judgement candidate |
 
-No new MCP tools -- all six already exist and are used the same way their
+No new MCP tools -- all of them already exist and are used the same way their
 owning skills (`/arknet:req-interview`, `/arknet:adr`, `/arknet:context-map`,
 `/arknet:store-review`) already use them.
 
@@ -59,7 +59,8 @@ owning skills (`/arknet:req-interview`, `/arknet:adr`, `/arknet:context-map`,
      but a requirement `trace_matrix` shows with an empty `realises` list and
      `ORPHAN` missed (e.g. because a use case references it in prose
      without the `realises` edge) is a separate, additional finding.
-   - `adr_list` -- filter to `PROPOSED` and report each one: still waiting on
+   - `resource_list` on `arkarch:ADR` with `status=arkarch:Proposed` --
+     report each one: still waiting on
      an accept/reject decision. **"Waiting" is not "waiting to be accepted."**
      `/arknet:adr` weighs a record against R0 -- worth recording at all --
      before it weighs its status, and deleting a record that should never
@@ -81,9 +82,13 @@ owning skills (`/arknet:req-interview`, `/arknet:adr`, `/arknet:context-map`,
    step 1 lands here too. `text_search` is the same category by nature, not
    by default use -- reach for it when a specific wording is in question
    (e.g. before answering "is X still called that anywhere?"), not as a
-   fifth call to run on every pass. `bc_list` for every registered
-   context, checking each one's `ContextRelationship` edges as shown inline
-   by that same call. A context with zero edges is a **hint**, not a
+   fifth call to run on every pass. `resource_list` on
+   `arkddd:BoundedContext` for every registered context, set against
+   `resource_list` on `arkddd:ContextRelationship` (`full: true`; at most 50
+   per call -- when the answer says more are not shown, call again with the
+   `offset` it names): a context
+   named as neither `upstream` nor `downstream` by any relationship has
+   none recorded. A context with no relationship is a **hint**, not a
    defect -- some contexts are legitimately unrelated to any other. Report it
    as "no relationship recorded for X yet -- worth a look with
    `/arknet:context-map`?", never as a finding on par with an orphaned
@@ -123,14 +128,13 @@ owning skills (`/arknet:req-interview`, `/arknet:adr`, `/arknet:context-map`,
    Either way, offer the hand-off; do not start the other skill in the same
    turn unless the user asks you to continue straight into it.
 5. **Empty store.** If `store_check`/`trace_matrix` return nothing and
-   `bc_list` is empty, say so plainly and point at `/arknet:req-interview`
+   `resource_list` on `arkddd:BoundedContext` is empty, say so plainly and point at `/arknet:req-interview`
    (greenfield or brownfield entry point) as the place to start -- an empty
    store is not itself a finding, just a starting point.
 
 ## Scope boundary
 
-- **Never writes.** No `_add`/`_update`/`_set_status`/`_link_*` call anywhere
-  in this skill. Every write belongs to the specialist skill this one routes
+- **Never writes.** No `submit` call anywhere in this skill. Every write belongs to the specialist skill this one routes
   to.
 - **Never interrogates.** No relentless one-at-a-time questioning, no
   candidate-naming self-check -- those disciplines belong to

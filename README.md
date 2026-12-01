@@ -25,14 +25,10 @@ its own release cycle.
 - [Getting started](#getting-started)
 - [MCP Tools](#mcp-tools)
   - [Projects](#projects)
-  - [Requirements](#requirements-1)
-  - [Constraints](#constraints)
-  - [Actors](#actors)
-  - [Roles](#roles)
-  - [Use cases](#use-cases)
-  - [Glossary](#glossary)
-  - [Bounded contexts](#bounded-contexts)
-  - [Architecture decisions](#architecture-decisions)
+  - [Writing: `describe` and `submit`](#writing-describe-and-submit)
+  - [Name who writes (optional)](#name-who-writes-optional)
+  - [Reading](#reading)
+  - [Architecture decision check](#architecture-decision-check)
   - [Traceability and analysis](#traceability-and-analysis)
   - [Generic store access](#generic-store-access)
 - [Contributing](#contributing)
@@ -77,6 +73,12 @@ project that already resolves, it shows the state and offers
 which `store_check`'s language check reports `LANGUAGE: not checked` and is
 silently off.
 
+An optional last step explains how to **name who writes**: the code of an
+actor from the project's own register, passed as the `actor` parameter of
+`submit` (see "Name who writes" under [MCP Tools](#mcp-tools)). It never
+guesses a code, never creates an actor for it and never writes the code into
+any file.
+
 Same dialogue discipline as `/arknet:req-interview`: one question at a time,
 each with the skill's own proposal attached (label from the repository name,
 languages from the languages the project's docs are actually written in),
@@ -85,22 +87,22 @@ never a blank prompt.
 ### `/arknet:adr`
 
 Maintains Architecture Decision Records as first-class resources in the arknet
-store (`arkarch:ArchitectureDecisionRecord`), via arknet's `adr_add`/
-`adr_list`/`adr_get`/`adr_set_status`/`adr_supersede`/`adr_unsupersede`/
-`adr_update`/`adr_check`/`adr_delete` MCP tools -- not Markdown files. Keeps every ADR a record of a
+store (`arkarch:ADR`), via arknet's `describe`/`submit` write path, the
+generic read tools (`resource_list`/`resource_get`) and `adr_check` -- not
+Markdown files. Keeps every ADR a record of a
 durable decision and its lasting consequences -- never a status report, never
 an implementation snapshot.
 
 **The decision is the user's, not the agent's.** A choice the agent made on
 its own -- a library it picked, a split it judged best -- is named as such
-and put to the user before `adr_add`, not written in as if already settled.
-An open decision keeps `adrContext` naming the openness and `decision`
+and put to the user before the `submit` that creates it, not written in as if already settled.
+An open decision keeps `arkarch:context` naming the openness and `decision`
 stating the agent's preference as a proposal, status `PROPOSED`; a
 `PROPOSED` record whose decision the user never confirmed is a question
 back to the user, not a candidate for `ACCEPTED`.
 
 **"Is this an ADR at all?" comes before "is this a good ADR?"** Four
-questions run ahead of `adr_add`: reach (structure, a contract, a dependency,
+questions run ahead of the `submit` that creates the record: reach (structure, a contract, a dependency,
 a quality attribute, or a construction technique that holds across the
 project), cost of reversal, whether a real alternative existed, and whether
 the core is a HOW at all -- a "must/shall" about system behaviour is a
@@ -114,9 +116,9 @@ raised it -- the check runs against what is being recorded, not against how
 the request framed it, and a "no" stands even against an explicit ask. A
 draft that carries a requirement in its first half hands that half to
 `/arknet:req-interview`
-(`req_add`/`constraint_add`) and keeps the ADR for the HOW remainder, linked
-back via `addressesRequirements`. Linking a decision to a bounded context
-(`affectsContexts`) follows the same targeting discipline: only a context the
+(a `submit` creating the requirement or constraint) and keeps the ADR for the HOW remainder, linked
+back via `addressesRequirement`. Linking a decision to a bounded context
+(`affectsContext`) follows the same targeting discipline: only a context the
 decision actually binds gets the edge, never every context that happens to
 exist, and a genuinely project-wide decision -- the composition root, the
 build technique, a project-wide convention -- gets no context edge at all,
@@ -129,19 +131,19 @@ shapes sound architectural and still fail it -- an assertion that things stay
 as they are (nothing was taken, so nothing costs anything to reverse) and an
 enumeration of which components or contexts exist, which is a building-block
 view; the decision, if there is one, is the rule the list was cut by. A record
-that fails R0 is proposed for `adr_delete` -- a `PROPOSED` one, and an `ACCEPTED` one no
+that fails R0 is proposed for an `arkres:Delete` -- a `PROPOSED` one, and an `ACCEPTED` one no
 other decision points at. There is no status for "should never have been an
 ADR" (`DEPRECATED` says something else), and the deletion stays the user's
-call. And it is stated once more before `adr_set_status` moves a decision to
+call. And it is stated once more before the `submit` that moves a decision to
 `ACCEPTED`, the moment its text freezes.
 
 **One decision per record**, still enforced by discipline rather than the
 store -- and before the write rather than in the review afterwards: the
 independence test -- "could a point have gone the other way without changing
 the point before it?" -- splits `decision` into its separate assertions, and
-each surviving fragment becomes its own `adr_add` call. It falls on every
+each surviving fragment becomes its own `arkres:Create` activity. It falls on every
 record written, not only on the ones someone flagged as candidates.
-`adr_supersede` points at the whole record, so a bundled decision cannot be
+Superseding points at the whole record, so a bundled decision cannot be
 superseded in part. Implementation detail -- class names, signatures, literal
 parameter values -- is kept out of `decision`/`consequences` for the same
 reason files were kept clean of it: a rename should never falsify a decision.
@@ -157,39 +159,41 @@ finding -- and applied to every language variant a multilingual record
 carries, since a redundancy cleared in one language can stand untouched in
 the other.
 
-**`SUPERSEDED` is a real, written status.** `adr_set_status` supports
-`PROPOSED -> ACCEPTED`, `PROPOSED -> REJECTED`, and `ACCEPTED -> DEPRECATED`,
-and explicitly refuses `SUPERSEDED` as a target -- that transition always
-needs a named successor, so it goes through `adr_supersede` instead, which
-sets the older decision's status to `SUPERSEDED` and its `supersededBy` edge
-together, in one write. Both decisions must already be `ACCEPTED`, and naming
-a different successor for an already-superseded decision is refused. Judging
-whether a decision is still in force is therefore a plain status read again;
-`adr_get`'s `superseded by` field additionally names which decision replaced
-it. A mistyped `adr_supersede` call has a narrow regret path back:
-`adr_unsupersede`, accepted only on a `SUPERSEDED` decision, drops its
-`supersededBy` edge and reverts its status to `ACCEPTED` in one write, leaving
-the named successor untouched -- a correction, never a way to reverse a valid
+**`SUPERSEDED` is a real, written status.** The status moves only along the
+transitions `describe arkarch:ADR` declares: `PROPOSED -> ACCEPTED`,
+`PROPOSED -> REJECTED`, `ACCEPTED -> DEPRECATED`, `ACCEPTED -> SUPERSEDED` and
+the undo `SUPERSEDED -> ACCEPTED`. The step to `SUPERSEDED` always needs a
+named successor, so one `arkres:Update` sets the status and the
+`supersededBy` edge together, in one document; the successor must be
+`ACCEPTED` -- accepting it in the same document counts. Judging whether a
+decision is still in force is therefore a plain
+status read again; `resource_get`'s `supersededBy` field additionally names
+which decision replaced it. A mistyped supersession has a narrow regret path
+back: an `arkres:Update` that sets the status to `ACCEPTED` and clears
+`supersededBy`, accepted only on a `SUPERSEDED` decision, leaving the named
+successor untouched -- a correction, never a way to reverse a valid
 supersession.
 
-**Corrections are narrower than they look.** `adr_update` corrects text fields
+**Corrections are narrower than they look.** An `arkres:Update` corrects text fields
+(name, context, decision, decision date, consequences, considered options)
 only while a decision is `PROPOSED` -- from `ACCEPTED` on, what stays writable is
-its reference lists (`addressesRequirements`/`affectsContexts`/`usesTerms`/`relatedTo`),
-a further language for a field that never carried it (a translation, not a
-correction), and a consequence or considered option *appended* to what is
+its reference lists (`addressesRequirement`/`affectsContext`/`usesTerm`/`relatedTo`),
+a further language none of name, context and decision carries yet (a
+translation, not a correction -- judged for the three together, so translate
+them in one document; a consequence or considered option is judged on its
+own), and a consequence or considered option *appended* to what is
 already recorded. The `PROPOSED` window applies to taking a consequence or
-considered option out again by position
-(`removeConsequencePositions`/`removeConsideredOptionPositions`), with no
+considered option out again (`arkres:RemoveFrom`), with no
 translation exemption.
-`adr_delete` removes a decision entered by mistake -- a `PROPOSED` one, or an
+An `arkres:Delete` removes a decision entered by mistake -- a `PROPOSED` one, or an
 `ACCEPTED` one no other decision points at -- but explicitly not a `REJECTED`
 one: "considered and rejected" is itself a decision worth keeping. The skill
 still confirms content with the user before writing, rather than relying on
 the correction window.
 
 **No `ADR-n` codes in the prose.** A peer decision is connected via
-`relatedTo` (or `supersededBy`/`addressesRequirements`), never by naming its
-code inside `adrContext`/`decision`/consequences/considered options -- a
+`relatedTo` (or `supersededBy`/`addressesRequirement`), never by naming its
+code inside `arkarch:context`/`decision`/consequences/considered options -- a
 record cannot know the code of a decision written after it.
 
 **A review starts with `adr_check`, not a manual reread for patterns.** Its
@@ -209,8 +213,8 @@ status change by itself.
 
 A relentless requirements-interview skill. Elicits functional/non-functional
 requirements, constraints, use cases, and glossary terms in dialogue --
-against arknet's store tools (`req_add`/`constraint_add`/`uc_add`/`term_add`),
-not markdown tables -- until a shared, testable understanding is reached. Two
+against arknet's store (`describe`/`submit`, read back with
+`resource_list`/`resource_get`), not markdown tables -- until a shared, testable understanding is reached. Two
 entry points: greenfield (an idea or wish) and brownfield (interrogate an
 existing codebase and let the code raise questions). Either way the project
 has to resolve to a project in the store first -- if it does not, the skill
@@ -238,9 +242,9 @@ rule-free and config-free definitions; an enumeration of values, fields or
 states lives in exactly one term, which requirements and use cases
 reference instead of repeating it. Actors and roles are elicited here, so
 their review checklists live here too rather than in a skill of their own:
-an actor is read as a *carrier* (is its `type` right -- and `actor_update`
-cannot change one, so correcting it means `actor_delete` plus a fresh
-`actor_add` under a new code, once every `filledBy` naming it is cleared and
+an actor is read as a *carrier* (is its type right -- an update cannot
+change one, so correcting it means an `arkres:Delete` plus a fresh
+`arkres:Create` under a new code, once every `filledBy` naming it is cleared and
 with those occupancies restored afterwards; does a role occupy it; is it
 distinct from the other actors, which no tool checks), a role as an
 anti-rigid *function* (does the name survive a change of occupant; does any
@@ -281,21 +285,20 @@ not presented for confirmation. Candidates that do clear the test are
 presented one at a time, own assessment first naming the language break;
 the skill then asks whether it is a deliberate boundary or a coincidental
 clustering, and only on confirmation does it write a Bounded Context
-(`bc_add`) and link its glossary terms (`bc_link_term`; a term the context
-only delimits itself against is linked with `relation` `DELIMITS`),
+(one `submit` creating the context with its terms: `arkddd:ubiquitousLanguageTerm` for a term of its
+language, `arkddd:delimitsTerm` for a term the context only delimits itself against),
 followed by an `impact_analysis` ripple check.
 
 That is **candidate mode**. The skill carries a second, write-free **review
 mode** for a boundary the store already holds -- the mode
 `/arknet:store-review` invokes, and the one a phrasing like "review the
 recorded contexts" selects. Three of its rules are decidable from the store
-alone: does the context carry any language term -- a `bc_link_term` edge of
-the default relation, not a `DELIMITS` one (without one,
+alone: does the context carry any language term -- an `arkddd:ubiquitousLanguageTerm` edge,
+not a `delimitsTerm` one (without one,
 nothing says which language falls inside the boundary), does any
-`ContextRelationship` touch it, and is its `subdomain`
-(`CORE_DOMAIN`/`SUPPORTING_DOMAIN`/`GENERIC_DOMAIN`) consistent with what its
-`domainVision` claims -- a finding with no in-place fix, since `bc_update`
-leaves `subdomain` and `ownedBy` fixed since creation. The other three are
+`ContextRelationship` touch it (as `upstream` or `downstream`), and is its `subdomainType`
+(`CoreDomain`/`SupportingDomain`/`GenericDomain`) consistent with what its
+`domainVision` claims -- a finding the user corrects with an `arkres:Update`. The other three are
 the reading: the language break re-found from the store alone, the same
 responsibility/module/data-volume exclusion candidate mode applies, and a
 `domainVision` that states what holds inside the boundary rather than
@@ -310,36 +313,39 @@ Layer/...), which `/arknet:context-map` covers instead.
 Elicits the DDD context-map relationship (Partnership, Shared Kernel,
 Customer-Supplier, Conformist, Anti-Corruption Layer, Open Host Service,
 Published Language, Separate Ways) between two **already-existing** Bounded
-Contexts and records confirmed ones via `bc_link_context`. Companion to
+Contexts and records confirmed ones as `arkddd:ContextRelationship` resources
+(one `submit`). Companion to
 `/arknet:bc-audit`: that skill decides *where* a boundary sits, this one
 decides *how* two already-drawn boundaries relate.
 
-Reads `bc_list`/`bc_get` as facts -- the pool of contexts to pair, and any
-relationship already recorded for a pair, shown inline on both -- before
+Reads `resource_list`/`resource_get` as facts -- the pool of contexts to pair, and any
+relationship already recorded for a pair (`resource_list` on `arkddd:ContextRelationship`) -- before
 proposing anything; the classification judgement stays with the user, same
 discipline as `/arknet:bc-audit`. For the five asymmetric relationship types
-(`CUSTOMER_SUPPLIER`, `CONFORMIST`, `ANTICORRUPTION_LAYER`,
-`OPEN_HOST_SERVICE`, `PUBLISHED_LANGUAGE`) it also confirms which context is
+(`CustomerSupplier`, `Conformist`, `AnticorruptionLayer`,
+`OpenHostService`, `PublishedLanguage`) it also confirms which context is
 upstream and which is downstream before writing -- upstream being the
 context whose model changes the other has to absorb, never decided by data
 flow alone (for Customer-Supplier: the supplier, even though it plans
 around the customer's needs); for the three symmetric
-ones (`PARTNERSHIP`, `SHARED_KERNEL`, `SEPARATE_WAYS`) it says plainly that
-the tool's upstream/downstream fields are bookkeeping only, not a real
-asymmetry. `bc_link_context` is idempotent over the exact (upstream,
-downstream, relationshipType) triple -- calling it again with the same
-three values returns the relationship already recorded rather than creating
-a second one -- and `bc_unlink_context` removes a recorded relationship by
-that same triple, rejecting one that isn't currently recorded.
+ones (`Partnership`, `SharedKernel`, `SeparateWays`) it says plainly that
+the `upstream`/`downstream` fields are bookkeeping only, not a real
+asymmetry. Creating a relationship is **not** idempotent over the exact
+(upstream, downstream, relationshipType) triple -- a second `arkres:Create`
+with the same three values stores a second relationship, because no shape
+limits a triple to one -- so the skill checks the recorded relationships of
+the pair first. A recorded relationship is corrected (type or direction)
+with an `arkres:Update` of that relationship resource, which keeps its IRI
+and history, and removed with an `arkres:Delete` of it.
 
 Like `/arknet:bc-audit`, it carries a second, write-free **review mode** for
 the edges already recorded -- the elicitation's own question put back to each
 answer given. Per edge: can the type be re-derived from the two contexts'
 domain visions and terms, and which neighbouring type was ruled out; does the
 direction match, for the five asymmetric types; does anything in the store
-carry the obligation the type implies (an `ANTICORRUPTION_LAYER` a
-translation layer, a `SHARED_KERNEL` a jointly-owned model, a
-`PUBLISHED_LANGUAGE` a published one); and does the type distinguish this
+carry the obligation the type implies (an `AnticorruptionLayer` a
+translation layer, a `SharedKernel` a jointly-owned model, a
+`PublishedLanguage` a published one); and does the type distinguish this
 pair from any other. Across the map it counts the distinct types actually in
 use -- every edge carrying the same type is the map's characteristic
 failure, a map that says the same thing everywhere distinguishing nothing.
@@ -351,11 +357,11 @@ yet.
 A third mode, **autonomous**, runs the review mode's own four rules as a
 decision instead of a question, for a relationship arriving via a document
 with nobody to confirm it: a type that cannot be re-derived from the
-material is not written at all rather than defaulted to `PARTNERSHIP`, and
+material is not written at all rather than defaulted to `Partnership`, and
 a direction is decided and marked where the material answers, even weakly,
 which side has to absorb the other's model changes -- where only data flow
 or nothing at all points a way, the edge is not written and the pair is
-reported as unresolved. `bc_link_context`
+reported as unresolved. A `ContextRelationship`
 carries no prose field, so the assumption is marked in the run's own report
 back, never smuggled into a context's `domainVision`. Compact test and
 marking form in `skills/context-map/references/autonomous.md`.
@@ -372,14 +378,14 @@ actually reviews what the findings point at.
 Reports two kinds of finding, always visibly separated: **hard facts** --
 `store_check`'s `ORPHAN` check (`checks=["ORPHAN"]`) for its
 orphaned-requirements, unreferenced-terms and unbound-constraints lists,
-`trace_matrix` (untraced requirements), `adr_list` filtered to `PROPOSED`
+`trace_matrix` (untraced requirements), `resource_list` on `arkarch:ADR` filtered to `PROPOSED`
 (decisions still open -- open, not waiting to be accepted: `/arknet:adr`
 weighs a record's right to exist before its status, and deleting one is a
 legitimate outcome while it is still `PROPOSED`), and `adr_check`'s `Facts`
 block (what is mechanically decidable about the ADR corpus) -- stated
 plainly, no judgement needed; and **hints** -- a Bounded Context with no
-`bc_link_context` edge recorded (`bc_list` alone, which shows each context's
-edges inline), `ORPHAN`'s mentions list (terms named in text without a
+`ContextRelationship` recorded (`resource_list` on `arkddd:BoundedContext` against
+`arkddd:ContextRelationship`), `ORPHAN`'s mentions list (terms named in text without a
 backing edge -- its word-boundary match is deliberately left unsharpened,
 because a wrong edge costs more than a missed one, so it recurs on an
 everyday word used in its ordinary sense as often as on a real gap), and
@@ -473,6 +479,12 @@ The `X-Arknet-Project-Anchor` header routes each call to the arknet project
 anchored at your current session's start directory -- the daemon is shared
 across all projects on the machine, one project per repository.
 
+The distribution file deliberately carries no `X-Arknet-Actor` header: an
+actor code only counts in the project that assigned it, so the skills pass
+it per call as the `actor` parameter of `submit`, and only when the user
+names one in the session (see "Name who writes" under
+[MCP Tools](#mcp-tools)).
+
 ## Compatibility check
 
 This plugin and the arknet MCP server release independently, so a skill can
@@ -523,8 +535,9 @@ If your project keeps a reproducible export of the arknet store in the
 working tree (a directory holding a `.trig` full dump, as produced by
 `project_export`) for readers without a running server, that snapshot goes
 stale the moment the store is written again. A `Stop` hook watches for this:
-once per session, if a store-writing arknet tool (`adr_add`, `req_update`,
-`bc_link_term`, and so on) was called and such an export directory is found
+once per session, if a store-writing arknet tool (`submit`, `project_update`,
+and so on) was called -- recognised only on an MCP server whose name contains
+`arknet`, since `submit` alone is a generic tool name -- and such an export directory is found
 in the project, it adds a one-line reminder to regenerate the snapshot
 before committing. The check is silent otherwise -- no write tool called, no
 export directory found, or the nudge already fired this session produces no
@@ -564,7 +577,7 @@ Tell it what you want to build, in a sentence. It interviews you -- one
 question at a time, always with its own suggested answer attached so you are
 deciding from a position, not a blank prompt -- until a requirement, constraint,
 use case or glossary term is testable and unambiguous. Only then does it write
-anything (`req_add`/`constraint_add`/`uc_add`/`term_add` behind the scenes;
+anything (a `submit` of `arkres:Create` activities behind the scenes;
 you see the resulting codes, e.g. `FR-1`, `TERM-3`, `UC1`, not the raw calls).
 A shortened example:
 
@@ -617,8 +630,8 @@ Later, three more entry points build on the same store:
   `/arknet:store-review` runs for those two resource types.
 - `/arknet:health-check` -- for a vague "is everything okay?"/"what's the
   status?" question that names none of the above by itself. Reads the same
-  fact-tools (`store_check`, `trace_matrix`, `adr_list`, `adr_check`,
-  `bc_list`) and routes on, instead of making you know which skill to pick
+  fact-tools (`store_check`, `trace_matrix`, `adr_check`,
+  `resource_list`) and routes on, instead of making you know which skill to pick
   first.
 - `/arknet:store-review` -- the full review pass the triage routes to: the
   mechanical checks plus each resource type's reader-level rules in one go,
@@ -633,6 +646,8 @@ ubiquitous-language glossary, and bounded contexts -- as an RDF/SKOS store with
 SHACL write validation. All writes are validated against arknet's shapes;
 unknown or ambiguous references (e.g. a role or actor code that does not
 exist yet) are rejected with a didactic error rather than silently accepted.
+Reads go through `resource_list`/`resource_get`; every write is a `submit`
+document (see "Writing" below).
 
 ### Projects
 
@@ -689,263 +704,118 @@ a wrong `project_attach_anchor` or `project_adopt` has no undo tool, and
   addresses no single project, so the call is rejected rather than the
   anchor ignored. No matching import/restore tool yet.
 
-### Requirements
+### Writing: `describe` and `submit`
 
-- `req_add` -- register a functional/non-functional requirement (title,
-  normative "the system shall ..." description, type, at least one testable
-  acceptance criterion; optional MoSCoW priority, quality category and
-  rationale -- why the requirement exists, not a restatement of what it
-  does; optional `usesTermCodes` to link already-existing glossary terms
-  from the start).
-- `req_get` / `req_list` -- fetch one / list all requirements; both take an
-  optional `displayLocale` choosing which language variant is shown. The list
-  tools also say when they fell back: an entry missing in the requested
-  language is shown under another one with an inline `[fallback: ...]` tag, so
-  a gap in the kept language no longer looks like a present translation.
-- `req_update` -- correct an existing requirement's title, description,
-  rationale, priority or acceptance criteria (append new ones, patch the
-  wording of existing ones by position, or remove them by position -- the
-  ones after a removed criterion move up, at least one must stay), or state
-  the fields it touches in a further language. Also the way a requirement gets its rationale recorded
-  after the fact if it was registered without one.
-- `req_set_status` -- change lifecycle status (`PROPOSED` -> `ACCEPTED`).
-- `req_link_term` / `req_unlink_term` -- link or remove one or more glossary
-  terms a requirement uses, each call taking a list of term codes; not
-  atomic across the list, and unlinking a term that is not currently linked
-  is rejected rather than a silent no-op. `req_update`'s `usesTermCodes`
-  remains the way to replace the whole set at once.
-- `req_delete` -- remove the whole requirement resource, its acceptance
-  criteria included, not just a correction; the intended use is a duplicate,
-  or a promise the project withdrew rather than reworded. The status is
-  deliberately not consulted -- an `ACCEPTED` requirement deletes just like a
-  `PROPOSED` one, because a requirement is a promise that changes, not a
-  decision that was taken. Rejected while a decision addresses it, a use case
-  satisfies it or one of its steps realises it, or another requirement
-  depends on it. The `FR-`/`NFR-` code stays taken.
-- `req_schema` -- describe the requirement vocabulary (types, statuses,
-  priorities) as data, so a client does not have to guess the accepted values.
+The model -- requirements, constraints, use cases, glossary terms, bounded
+contexts with their context relationships, architecture decision records,
+actors and roles -- is written through one pair of tools. No resource type has
+tools of its own.
 
-### Constraints
+- `describe` -- without a type: the resource types of the store and the
+  activity classes a document can use. With a type (a prefixed name such as
+  `arkreq:FunctionalRequirement`, or a full IRI): its fields with cardinality
+  and value range, the edges it carries and receives, its rules (status
+  transitions, fields fixed after a decision, defaults) and a runnable example
+  document. The skills point at `describe` instead of copying field lists, so
+  they cannot drift from the shapes.
+- `submit` -- applies one Turtle document of activities, completely or not at
+  all, in one transaction. The answer lists every created, updated and
+  deleted resource with its IRI and business code; a rejection names what
+  failed and changes nothing. Parameters: `document`, the optional
+  `projectAnchor`, and the optional `actor` (see "Name who writes" below).
 
-- `constraint_add` -- register a non-negotiable, externally imposed
-  requirement (title, normative statement, type -- `TECHNICAL`, `BUSINESS`
-  or `REGULATORY`). No status tool -- a constraint carries no lifecycle.
-- `constraint_update` -- correct an already-created constraint's title and/or
-  statement, or state either of them in a further language. The type, and the
-  `TCON-`/`BCON-`/`RCON-` code that follows from it, stay fixed at creation.
-- `constraint_get` / `constraint_list` -- fetch one / list all constraints;
-  both take an optional `displayLocale`, and the list marks a fallen-back
-  entry as described under `req_list`.
-- `constraint_delete` -- remove the whole constraint resource, not just a
-  correction; the intended use is undoing a misclassification, a record
-  that turns out to be something the project decided itself and belongs in
-  `adr_add` or `req_add` instead. Rejected while a requirement or use case
-  still references it via `constrainedBy`. The `TCON-`/`BCON-`/`RCON-` code
-  stays taken.
-- `req_link_constraint` / `req_unlink_constraint` -- link or remove one or
-  more constraints that bind a requirement, each call taking a list of
-  constraint codes; not atomic across the list, and unlinking a constraint
-  that is not currently linked is rejected rather than a silent no-op.
+A document is a set of activities, each a node typed with an activity class
+whose `arkres:object` is the resource it acts on:
 
-### Actors
+- `arkres:Create` -- a new resource, written as a blank node with its type and
+  fields; the server mints its IRI and business code (`FR-1`, `TERM-3`, `UC2`).
+- `arkres:Update` -- `arkres:set` replaces field values (a language-tagged
+  literal replaces only its own language), `arkres:clear` empties a field; a
+  status changes only along a declared transition.
+- `arkres:AddTo` / `arkres:RemoveFrom` -- add or remove one value of a field
+  with several values, such as an edge to a glossary term or a consequence of
+  a decision.
+- `arkres:UpdateIn` -- change one child of an ordered list in place (a step,
+  an acceptance criterion, a consequence), named by its position.
+- `arkres:Delete` -- remove a resource; rejected while another resource still
+  points at it. The business code stays taken.
 
-- `actor_add` -- register an actor: someone or something that can act on the
-  system under description, hold an interest in it, or both (a regulator or
-  a department that never touches the system counts as much as a user).
-  Takes a type (`HUMAN`, `SYSTEM`, `LEGAL` or `GROUP`), a name and an
-  optional description, and an optional `language`. `language` is the
-  BCP-47 tag `name`/`description` are written in, falling back to the
-  project's configured default language if omitted; state the actor in a
-  second language with `actor_update` afterwards. Unlike a glossary term's
-  `skos:prefLabel`, an actor's `name` is not required to be the same word
-  under every language tag -- it may be worded differently per language.
-  The result is an `ACTOR-n` code. An actor is a resource in its own right
-  and needs no glossary entry -- `term_add` it separately if its name is
-  also a term worth defining.
-- `actor_get` / `actor_list` -- fetch one / list all actors; both take an
-  optional `displayLocale`, and the list marks a fallen-back entry as
-  described under `req_list`.
-- `actor_update` -- correct an already-created actor's name and/or
-  description in place, or state either in a further language. The type,
-  and the `ACTOR-n` code, stay fixed at creation.
-- `actor_delete` -- remove the whole actor resource, not just a correction;
-  rejected while a role still lists it among its `filledBy` occupants. An
-  actor that is also a glossary term keeps its glossary entry. The
-  `ACTOR-n` code stays taken.
+An existing resource is named by its business code as a relative IRI, such as
+`<FR-12>` or `<TERM-4>`. Text in a multilingual field carries a language tag
+(`"..."@de`): an untagged literal is rejected, a second language is a second
+literal under its own tag, and a tagged `arkres:set` replaces only that
+language. The types a document can create are `arkreq:FunctionalRequirement`,
+`arkreq:NonFunctionalRequirement`, `arkreq:TechnicalConstraint`,
+`arkreq:BusinessConstraint`, `arkreq:RegulatoryConstraint`, `arkreq:UseCase`,
+`skos:Concept` (a glossary term), `arkddd:BoundedContext`,
+`arkddd:ContextRelationship`, `arkarch:ADR`, `arkact:HumanActor`/`SystemActor`/
+`LegalActor`/`GroupActor` and `arkact:Role`; the type of a resource stays as
+created. Rules worth knowing before writing: linking a term or constraint that
+is already linked is rejected, an unknown predicate is rejected, a Delete with
+a dangling edge is rejected, and creating a context relationship twice for the
+same (upstream, downstream, type) triple stores two.
 
-### Roles
+An actor and a role are separate resources: the actor is the carrier (a
+person, an organisation, a piece of software), the role the named function it
+acts in, filled through `arkact:filledBy`. A use case binds to a role
+(`arkreq:primaryRole`/`supportingRole`), never directly to an actor.
 
-A role is a resource in its own right, distinct from an actor: the actor is
-the carrier (a person, an organisation, a piece of software -- exists
-whether or not the project models it), the role is the named function it
-acts in (exists only while occupied, defined independently of who fills
-it). A use case binds to a role, never directly to an actor.
+A minimal document:
 
-- `role_add` -- register a role: a named function in which someone or
-  something acts or holds an interest, named independently of who fills it.
-  Takes a name (min. 2 characters, prose -- unlike an actor's plain-text
-  name, this carries a language tag), an optional description, an optional
-  `filledBy` (`ACTOR-n` codes of the actors occupying it from the start --
-  a role may stay unfilled) and an optional `language`; the result is a
-  `ROLE-n` code, its own counter independent of `ACTOR-n`.
-- `role_get` / `role_list` -- fetch one / list all roles; both take an
-  optional `displayLocale`, and the list marks a fallen-back entry as
-  described under `req_list`.
-- `role_update` -- correct an already-created role's name and/or
-  description in place, state either in a further language, and/or replace
-  its occupants (`filledBy`, replaced wholesale; an empty list clears every
-  occupant, omitting it leaves occupancy unchanged). The `ROLE-n` code stays
-  fixed at creation.
-- `role_delete` -- remove the whole role resource and every triple it
-  carries, not just a correction; the `ROLE-n` code stays taken.
+```turtle
+[] a arkres:Create ; arkres:object _:t .
+_:t a skos:Concept ; skos:prefLabel "Order"@en ; skos:definition "A customer's request to buy."@en .
+```
 
-### Use cases
+The skills describe *when* to write and *what* to confirm first; the document
+shape per type is `describe`'s answer.
 
-- `uc_add` -- register a complete Cockburn-style use case in a single call
-  (goal-in-context, primary/supporting roles, ordered main flow, optional
-  precondition/postcondition/extensions); steps can reference the
-  requirements they realise. Primary/supporting roles are given as
-  `ROLE-n` codes (see Roles above), not actor codes or names. Optional
-  `usesTermCodes` links already-existing glossary terms from the start.
-- `uc_get` / `uc_list` -- fetch one / list all use cases; both take an
-  optional `displayLocale`, and the list marks a fallen-back entry as
-  described under `req_list`. `uc_list` alone takes `withSteps`: off by
-  default it lists id/title/goal, on it adds every use case's numbered main
-  flow and extensions. The trigger, pre-/postcondition and role fields and
-  the per-step `realises` labels stay exclusive to `uc_get`.
-- `uc_update` -- correct an existing use case's title/goal/scope/trigger/
-  pre-/postcondition, its extensions, the text or `realises` references of
-  individual steps, and its primary/supporting roles (each replaced
-  wholesale; the primary role cannot be cleared, an empty supporting-roles
-  list clears it), append main-flow steps after the existing ones or remove
-  them by position (the ones after a removed step move up, at least one must
-  stay), or state the fields it touches in a further language -- reordering
-  the main flow is still out of scope.
-- `uc_link_term` / `uc_unlink_term` -- link or remove one or more glossary
-  terms a use case uses, each call taking a list of term codes; not atomic
-  across the list. `uc_update`'s `usesTermCodes` remains the way to
-  replace the whole set at once.
-- `uc_link_constraint` / `uc_unlink_constraint` -- link or remove one or
-  more constraints that bind a use case, each call taking a list of
-  constraint codes; not atomic across the list.
-- `uc_delete` -- remove the whole use case resource, its flow steps
-  included, not just a correction. A use case carries no status, so a
-  deleted one leaves no trace of ever having been specified: this is for one
-  that should never have been written, not a way to retire one the system
-  still has. Rejected while another use case includes or extends it.
-  Everything the use case itself points at -- requirements, terms,
-  constraints, roles -- is left alone. The `UC` code stays taken.
+### Name who writes (optional)
 
-### Glossary
+A write through `submit` can name the actor it comes from: the business code
+of an actor in the project's own actor register, such as `ACTOR-3`, passed as
+the optional `actor` parameter of `submit`. The server records that actor as
+the creator of every history entry the write adds; `resource_history` shows
+it per entry, or `actor not given`, together with the
+client software the MCP handshake named (`clientInfo`).
 
-- `term_add` -- register a ubiquitous-language term as a SKOS concept;
-  optionally name an already-existing term it specializes (`broader`,
-  `skos:broader`) and/or terms it is associatively connected to without
-  either being a kind of the other (`related`, `skos:related` -- symmetric,
-  naming it on one side is enough).
-- `term_get` / `term_list` -- fetch one / list all glossary terms; both take
-  an optional `displayLocale`, and the list marks a fallen-back entry as
-  described under `req_list`.
-- `term_update` -- correct an existing term's label, definition, broader
-  term or related peers in place, or state label/definition in a further
-  language, keeping its identity and every link into it. `broader` and
-  `related` are the exceptions to "omitted = unchanged": an empty string
-  (`broader`) or an empty list (`related`) explicitly clears what is set,
-  a non-empty `related` replaces the whole set at once. To add or remove
-  one or more `related` peers without restating the rest, use
-  `term_link_related` / `term_unlink_related` instead, each taking a list
-  of peer term codes.
-- `term_delete` -- remove the whole term resource (label and definition in
-  every language), not just a correction; rejected while anything still
-  references it: a requirement's, use case's or architecture decision's
-  `usesTerm`, a bounded context's ubiquitous-language link or delimitation,
-  or another term's `broader`/`related`. Remove those edges first
-  (`req_update`/`uc_update`, `adr_update`, `bc_update` for a language link,
-  `bc_unlink_term` with `relation` `DELIMITS` for a delimitation,
-  `term_update` on the other term). The `TERM-n` code stays taken.
+- Find the code with `resource_list` on `arkact:Actor`; never guess one and
+  never create an actor just to have one to name. A code that names no actor
+  of the project rejects the write.
+- No parameter means no actor: the write is applied, its entries carry no
+  creator.
+- A code counts only in the project that assigned it. The skills pass it on
+  a `submit` only when the user has named a code in the running session; they
+  never ask for one, and the plugin never writes it into `CLAUDE.md` or any
+  other file. `/arknet:init` can look the code up as an optional step.
+- The server also reads an `X-Arknet-Actor` header (the parameter wins for
+  one call). That is a service option the plugin does not use: its
+  `.mcp.json` applies to every project, and carrying the header from a
+  project-local configuration means registering the daemon a second time --
+  two full tool sets in one session.
+- The code is self-reported and verified by nobody, like the anchor.
 
-### Bounded contexts
+### Reading
 
-- `bc_add` -- register a bounded context (name, one-sentence domain vision,
-  optional owning team and strategic classification --
-  core/supporting/generic domain, and an optional `language`). `language` is
-  the BCP-47 tag `name`/`domainVision` are written in, falling back to the
-  project's configured default language if omitted; state the context in a
-  second language with `bc_update` afterwards.
-- `bc_get` / `bc_list` -- fetch one / list all bounded contexts, each
-  carrying every recorded `ContextRelationship` edge (both directions)
-  inline; both take an optional `displayLocale`, and the list marks a
-  fallen-back entry as described under `req_list`.
-- `bc_update` -- correct an already-registered context's name or domain
-  vision in place, or state either in a further language, keeping its
-  identity unchanged. Also replaces the context's language-term links
-  wholesale via `terms`: omitted leaves them untouched, an empty list
-  clears them all, a non-empty list is the full set going forward. Terms
-  the context delimits itself against are left untouched, and naming one
-  of them in `terms` is rejected. Use it to replace the whole set at
-  once; to remove a single term without restating the rest, use
-  `bc_unlink_term` instead.
-- `bc_link_term` / `bc_unlink_term` -- link or remove a bounded context's
-  link to one glossary term of its ubiquitous language, one code per call
-  -- unlike the requirement/use-case term-link tools, these have not moved
-  to a list. The optional `relation` is `USES` (the default: the term is
-  part of the context's language) or `DELIMITS` (the context names the term
-  only to draw its boundary against it; the term is deliberately not part of
-  its language). A term carries at most one of the two per context: linking
-  it under the other relation is rejected, so switching is unlink, then
-  link. `bc_unlink_term` without `relation` removes the language edge only;
-  unlinking a term that does not carry the named relation is rejected rather
-  than a silent no-op. `bc_get`/`bc_list` show delimited terms apart as
-  `[delimits: ...]`, and `bc_update`'s `terms` never touches them.
-- `bc_delete` -- remove the whole bounded context resource, not just a
-  correction; the intended use is a boundary that turned out not to be one,
-  drawn before the language break was understood. Rejected while anything
-  still points at it -- a context relationship via `upstream`/`downstream`
-  (drop it with `bc_unlink_context` first: a relationship is its own
-  resource and is never deleted along with a context), a decision via
-  `affectsContext`, a requirement via `scopedTo`, a domain via `hasContext`.
-  The terms it links hold nothing: those are its own edges and go with it,
-  the glossary terms themselves stay. The `BC-` code stays taken.
-- `bc_link_context` -- record a directed context-map relationship
-  (Partnership, Shared Kernel, Customer-Supplier, Conformist,
-  Anti-Corruption Layer, Open Host Service, Published Language, or
-  Separate Ways) between two existing bounded contexts; idempotent over the
-  exact (upstream, downstream, relationshipType) triple.
-- `bc_unlink_context` -- remove a previously recorded relationship,
-  addressed by that same triple; rejects a triple that is not currently
-  recorded rather than silently doing nothing.
+- `resource_list` -- the resources of the project, one compact line each (code,
+  type, label, status), for one `type` (a resource class as prefixed name or
+  label, subclasses included, e.g. `arkreq:Requirement`, `arkreq:Constraint`,
+  `arkact:Actor`, `arkarch:ADR`) or, without `type`, for all of them. `status`
+  filters; `full=true` renders each resource as `resource_get` does. A
+  compact listing shows at most 200 lines and names the offset that continues
+  it. A label that fell back to another language than `displayLocale` carries
+  an inline `[fallback: ...]` tag, so a gap in the kept language does not
+  look like a present translation.
+- `resource_get` -- one or more resources of any type (up to 50 handles: a
+  business code, a full IRI or a prefixed name), rendered from their shapes:
+  fields, owned children in order, every edge, and the incoming edges. Takes
+  `displayLocale` and `allLanguages`. A deleted resource answers with when it
+  was deleted and its last published fields.
+- `text_search`, `store_overview`, `store_check`, `trace_matrix`,
+  `impact_analysis` and the other analysis tools are described below.
 
-### Architecture decisions
+### Architecture decision check
 
-- `adr_add` -- record a new architecture decision (context, decision, a list
-  of typed consequences, a list of considered options with an outcome, an
-  optional `language`); always starts `PROPOSED`.
-- `adr_get` / `adr_list` -- fetch one / list all decisions, with both
-  directions of `supersededBy` and every related decision; take an optional
-  `displayLocale`, and `adr_list` carries the same `[fallback: ...]` tag as
-  the other list tools.
-- `adr_set_status` -- change lifecycle status; supports
-  `PROPOSED` -> `ACCEPTED`, `PROPOSED` -> `REJECTED`, and
-  `ACCEPTED` -> `DEPRECATED`; refuses `SUPERSEDED` (use `adr_supersede`).
-  Refuses `ACCEPTED` if the record carries considered options and not
-  exactly one is `CHOSEN` -- a `PROPOSED` record is allowed to have none.
-  Moving to `ACCEPTED`/`REJECTED` also stamps the decision date -- the only
-  place it is set; an optional `decidedOn` backdates it to a day the
-  decision was really taken.
-- `adr_supersede` -- record that one decision replaces an older one; both
-  must already be `ACCEPTED`. Sets the older decision's status to
-  `SUPERSEDED` together with the `supersededBy` edge, in one write.
-- `adr_unsupersede` -- regret path for a mistyped `adr_supersede` call; only on
-  a `SUPERSEDED` decision, reverts its status to `ACCEPTED` and drops its
-  `supersededBy` edge, in one write, leaving the successor untouched.
-- `adr_update` -- correct an already-recorded decision; text fields (and a
-  consequence's/considered option's wording) only while `PROPOSED`, unless
-  the call writes a language that field never carried yet; a consequence or
-  considered option is removed by position (`removeConsequencePositions`/
-  `removeConsideredOptionPositions`, later entries move up) only while
-  `PROPOSED`, with no translation exemption; reference lists
-  (`addressesRequirements`/`affectsContexts`/`usesTerms`/`relatedTo`) in
-  every status.
 - `adr_check` -- check the whole corpus and report what is mechanically
   decidable, without changing anything: `Facts` (a `decisionDate` on a
   decision not yet taken, no consequence/no considered option recorded, an
@@ -962,10 +832,6 @@ it). A use case binds to a role, never directly to an actor.
   pattern present only in a variant this run did not read is not found, so
   in a store kept in more than one language the check has to be run for
   each language separately.
-- `adr_delete` -- remove a decision entered by mistake: `PROPOSED`, or
-  `ACCEPTED` with no other decision pointing at it; `REJECTED`,
-  `DEPRECATED` and `SUPERSEDED` are explicitly not deletable, nor is a
-  decision another one still points at via `supersededBy`/`relatedTo`.
 
 ### Traceability and analysis
 
@@ -1009,7 +875,7 @@ it). A use case binds to a role, never directly to an actor.
   term's label -- a report only, never a rejection, since the two resource
   types stay independent of each other. `STEP_ACCEPTANCE` reports every
   main-flow use-case step that no acceptance criterion stands behind, along
-  the two-hop backwards path step -> `stepRealises` -> requirement ->
+  the two-hop backwards path step -> `arkreq:realises` -> requirement ->
   `acceptanceCriterion` (the criterion hangs off the requirement, not off the
   step), and keeps its two cases in two tables: a step realising no
   requirement at all is a missing edge, a step whose realised requirements
@@ -1033,14 +899,14 @@ it). A use case binds to a role, never directly to an actor.
   arriving as a new tool, so `checks` is where to look for one later.
 - `orphan_check` -- deprecated alias for `store_check` with
   `checks=["ORPHAN"]` alone; kept only so an existing caller keeps working.
-- `resource_get` -- fetch all statements (outgoing and incoming) of a single
-  resource.
-- `resource_history` -- list the change history of a single resource: every
-  revision the write path shared by the writing tools has recorded for it,
-  oldest first, with the current one marked. An empty history is not an error and does not
-  mean the resource was never changed -- a resource only ever written
-  directly to the store, or created before the history was recorded, has
-  none.
+- `resource_history` -- the versions the model view leaves out for one
+  resource: when it was created and last changed, and every entry the
+  versioning recorded for it, oldest first -- a publish naming a
+  content-addressed version, or the tombstone of a delete. Each entry names
+  the actor its write named, or `actor not given`, and the client software a
+  `submit` came from. Every write publishes a version at once; there is no
+  separate publish step. An empty history is not an error: a resource written
+  past the tools has none.
 
 ## Contributing
 

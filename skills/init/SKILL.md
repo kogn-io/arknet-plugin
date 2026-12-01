@@ -141,6 +141,32 @@ Rules for writing it:
 Show the user the block (and, on a re-run, the diff against what is already
 there) before writing, and say which file you are about to touch.
 
+## Step 4 (optional): name who writes
+
+A write through `submit` can name the actor it comes from, so that
+`resource_history` shows who or what wrote each version. This is optional;
+offer it once, after the project resolves, and never as a precondition of
+anything else.
+
+- The value is the business code of an actor in **this project's own actor
+  register** (`ACTOR-3`). Look the candidates up with `resource_list` on
+  `arkact:Actor` and propose one from what the user says (the user, a named
+  agent). **Never guess a code, and never create an actor just to have one to
+  name.** If the register is empty or nothing fits, say so and skip the step.
+- It travels as the `actor` parameter of `submit`. The value is self-reported
+  and verified by nobody, like the anchor.
+- **Nothing is written down.** Tell the user the code; do not write it into
+  `CLAUDE.md`, the routing block of step 3 or any other file. The skills pass
+  `actor` on a `submit` only when the user names a code in the running
+  session, and never ask for one -- a run without a dialogue partner cannot
+  answer.
+- **No header, no second server entry.** Do not put an `X-Arknet-Actor`
+  header into the plugin's own `.mcp.json` -- a code counts only in the
+  project that assigned it -- and do not register the daemon a second time in
+  a project-local MCP configuration just to carry the header: that gives the
+  session two full tool sets, and every write through the plugin's server
+  stays unattributed anyway.
+
 ## Running it again
 
 Safe by design, and the normal way to fix an incomplete registration: step 1
@@ -151,8 +177,9 @@ overwritten outside the markers.
 
 ## Scope boundary
 
-- **No model content.** This skill never calls `req_add`, `uc_add`,
-  `term_add`, `adr_add` or any other store-content tool. Once the project
+- **No model content.** This skill never submits a document that creates
+  or changes a requirement, use case, term, decision or any other model
+  resource. Once the project
   resolves and the block is in place, hand off to `/arknet:req-interview`
   ("interrogate the existing codebase" for a brownfield project, or an idea
   in a sentence for a greenfield one).
