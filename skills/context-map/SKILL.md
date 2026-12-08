@@ -70,10 +70,9 @@ any tool infers.
    repeat into a question for the user. Read both directions of the pair:
    a `Partnership`, `SharedKernel` or `SeparateWays` already recorded
    with the two contexts the other way round is the same relationship.
-   If a
-   relationship already exists between this pair (in either direction), surface it and ask
-   whether the user wants to record an *additional* edge (rare -- e.g. two
-   contexts holding both a Shared Kernel and a separate Open Host Service
+   If a relationship already exists between this pair (in either
+   direction), surface it and ask whether the user wants to record an
+   *additional* edge (rare -- e.g. two contexts holding both a Shared Kernel and a separate Open Host Service
    for a different concern) or whether this is actually a correction to the
    existing one -- a correction is an `arkres:Update` of that relationship
    resource (type or direction), which keeps its IRI and history, not a
