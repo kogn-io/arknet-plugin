@@ -1,7 +1,7 @@
 {
   "serverInfo": {
     "name": "arknet",
-    "version": "v0.13.0"
+    "version": "v0.14.0"
   },
   "tools": {
     "adr_check": ["displayLocale","projectAnchor"],
