@@ -27,10 +27,12 @@ that mechanic does not apply here.
   to report.
 - The write itself: an `arkres:Create` of an `arkddd:ContextRelationship`
   through `submit`, after checking the relationships already recorded for
-  the pair -- a second Create of the same (upstream, downstream, type)
-  triple stores a duplicate rather than being refused, and with nobody to
-  catch it a document restating an existing relationship would otherwise
-  leave two.
+  the pair in both directions -- `submit` refuses a second Create of the
+  same (upstream, downstream, type) triple, but a symmetric type
+  (`Partnership`, `SharedKernel`, `SeparateWays`) recorded the other way
+  round passes as a second relationship, and with nobody to catch it a
+  document restating an existing relationship would leave two. A
+  relationship already recorded is reported as such, not written again.
 
 **The one substitution:** the review mode's own four rules (see
 `SKILL.md`) double as the *decision* test here, run before the write
