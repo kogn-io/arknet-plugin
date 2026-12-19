@@ -171,6 +171,11 @@ Cockburn completeness:
   requirement.
 - Config-free -- no concrete, dated value the document elsewhere marks as
   changeable.
+- External vocabulary (`skos:exactMatch`, `skos:closeMatch`) -- record a
+  mapping only when the source document names the external concept's IRI;
+  never derive, construct or guess one. Choosing `exactMatch` over
+  `closeMatch` (or the reverse) is an `ASSUMPTION:` sentence in the
+  `definition`.
 
 ## Checklist per actor
 
