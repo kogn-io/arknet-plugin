@@ -21,6 +21,7 @@ its own release cycle.
 - [Configuration](#configuration)
 - [Compatibility check](#compatibility-check)
 - [Project anchor report](#project-anchor-report)
+- [Routing block check](#routing-block-check)
 - [Export freshness nudge](#export-freshness-nudge)
 - [Getting started](#getting-started)
 - [MCP Tools](#mcp-tools)
@@ -47,14 +48,24 @@ requirements, use cases, glossary, bounded contexts, ADRs, constraints --
 lives in the arknet store, not in files, and is maintained through the
 `/arknet:*` skills. Without that sentence a session only finds out where the
 model lives once a skill trigger happens to fire; before that it writes a
-`docs/adr/0001-....md` and no one notices. The block carries nothing the
+`docs/adr/0001-....md` and no one notices. The block also tells a session to
+read the architecture decisions in the store before it proposes where code
+goes or where a module boundary lies, so a structural proposal is checked
+against accepted ADRs before the architecture tests have to catch it. Its
+text lives in one file, `skills/init/routing-block.md`, which the skill
+writes verbatim. The block carries nothing the
 store already holds (label, languages, anchor, description -- a copy
 drifts), no tool lists, no version numbers, and deliberately no export path:
 an export is a snapshot out of the store, never a source for it. It is
 wrapped in an HTML-comment marker pair so a later run recognises and replaces
 it in place instead of appending a second copy, and it never touches the rest
 of the file -- Claude Code's built-in `/init` may run before or after, in
-either order.
+either order. An opening marker that carries an edition attribute
+(`<!-- arknet:init edition=<name> -->`) marks a block another edition's setup
+wrote and keeps current; `/arknet:init` leaves such a block untouched and
+says so. The block belongs to the plugin: after a plugin update a
+`SessionStart` hook reports a block that no longer matches the installed
+plugin's wording (see [Routing block check](#routing-block-check)).
 
 Second, it makes the current directory **resolve to the right project** in the
 store. That is a choice between three tools, not one call: `project_add` for a
@@ -528,6 +539,21 @@ anything about the anchor having changed -- so both repeat it. A forked
 session takes its context along verbatim, so that case is left out, same
 as for the compatibility check. The check is silent otherwise: no
 server reachable, or the response is malformed, produces no extra output.
+
+## Routing block check
+
+A third `SessionStart` hook compares the routing block `/arknet:init` wrote
+into the project's `CLAUDE.md` (the one in the session directory, else the
+one at the root of its git checkout) with `skills/init/routing-block.md` of
+the installed plugin -- everything from the opening to the closing marker,
+ignoring line endings and trailing whitespace. If they differ it prints one
+line asking you to re-run `/arknet:init`. A hand-edited block counts as out
+of date too: the block belongs to the plugin, and project-specific rules go
+in `CLAUDE.md` outside the markers, where a re-run never touches them. It
+runs at the same points as the compatibility check (startup, `--resume`,
+`/clear`) and needs no server. It is silent when the block is current, when
+there is no `CLAUDE.md` or no block, and when the block carries an edition
+attribute -- that block is another edition's to maintain.
 
 ## Export freshness nudge
 
