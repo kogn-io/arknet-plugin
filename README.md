@@ -345,9 +345,10 @@ asymmetry. `submit` refuses a second relationship with the exact same
 (upstream, downstream, relationshipType) triple, and for a symmetric type
 also the same pair recorded the other way round; the skill checks the
 recorded relationships of the pair in both directions first, so a repeat
-becomes a question instead of a refused document. A recorded relationship is corrected (type or direction)
-with an `arkres:Update` of that relationship resource, which keeps its IRI
-and history, and removed with an `arkres:Delete` of it.
+becomes a question instead of a refused document. A recorded relationship
+is corrected (type or direction) with an `arkres:Update` of that
+relationship resource, which keeps its IRI and history, and removed with an
+`arkres:Delete` of it.
 
 Like `/arknet:bc-audit`, it carries a second, write-free **review mode** for
 the edges already recorded -- the elicitation's own question put back to each
