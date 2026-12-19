@@ -391,6 +391,23 @@ role" above). A role may start, and stay, unfilled.
 - Which edge: `broader` when one term *is a kind of* the other -- its
   definition reads "a <other term> that ..."; `related` when the two belong
   together without either specializing the other.
+- **External vocabulary** (`skos:exactMatch`, `skos:closeMatch`, both
+  optional and repeatable) -- when the term is adopted from a published
+  vocabulary (an ontology or standard outside arknet), ask for the external
+  concept's full IRI and record it: `exactMatch` when the external concept
+  means the same and could replace the term, `closeMatch` when it is only
+  similar enough to stand in for it in some contexts, not in every one.
+  Each value is an IRI outside the store; another term of this glossary is
+  reached through `broader` or `related`, never through a match field, and
+  `submit` rejects a store resource there. The term keeps its own
+  definition -- the link records where the meaning came from, it does not
+  replace stating it.
+
+  ```turtle
+  [] a arkres:AddTo ; arkres:object <TERM-4> ;
+     arkres:field skos:closeMatch ;
+     arkres:value <https://vocab.example.org/commerce#PurchaseOrder> .
+  ```
 - Result: `TERM-n` code. A term found wanting during a full-set audit is
   corrected with an `arkres:Update` (a translation: see "Language" above),
   not by creating a duplicate.
@@ -771,7 +788,9 @@ Cockburn completeness:
   "acts autonomously, no human approval needed" connotation that a
   human-in-the-loop domain concept would silently contradict. A local
   glossary check alone cannot catch this; it takes deliberately asking
-  "what does this label already mean out there?"
+  "what does this label already mean out there?" Where the answer is a
+  concept of a published vocabulary the project adopts, record it as
+  `skos:exactMatch` or `skos:closeMatch` (see "Glossary terms" above).
 - Definition precise enough that two people understand the same thing?
 - **Is this candidate actually an actor or a role** (see "Actor vs. role"
   above)? An actor -- something that can act on the system, hold an
