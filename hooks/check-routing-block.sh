@@ -38,31 +38,47 @@ fi
 [ -n "$cwd" ] || cwd="$PWD"
 [ -d "$cwd" ] || exit 0
 
-# The project's CLAUDE.md: the one in the session directory, else the one at
-# the root of the git checkout the session started in.
-claude_md="$cwd/CLAUDE.md"
-if [ ! -f "$claude_md" ] && command -v git >/dev/null 2>&1; then
-  top=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null)
-  [ -n "$top" ] && claude_md="$top/CLAUDE.md"
-fi
-[ -f "$claude_md" ] || exit 0
-
 normalize() {
   sed -e 's/\r$//' -e 's/[[:space:]]*$//'
 }
 
-# Opening marker line of any edition: "<!-- arknet:init" followed by either
-# " -->" or an attribute. A block of another edition is not ours to judge.
-open_line=$(normalize < "$claude_md" | grep -m1 -E '^<!-- arknet:init( |-->)' )
-[ -n "$open_line" ] || exit 0
+# Prints the first block of $1 -- opening marker line of any edition
+# ("<!-- arknet:init" followed by " -->" or an attribute) through the plain
+# closing marker -- skipping fenced code, so a marker quoted in a code
+# example does not count. Prints nothing if the file holds no block.
+first_block() {
+  normalize < "$1" | awk -v close_m="$CLOSE_MARKER" '
+    !inside && /^(```|~~~)/ { fenced = !fenced; next }
+    fenced { next }
+    !inside && /^<!-- arknet:init( |-->)/ { inside = 1 }
+    inside { print }
+    inside && $0 == close_m { exit }
+  '
+}
+
+# The project's CLAUDE.md: the one in the session directory if it holds a
+# block, else the one at the root of the git checkout the session started
+# in -- a module's own CLAUDE.md without a block must not hide a stale block
+# at the root.
+claude_md=""
+project_block=""
+if [ -f "$cwd/CLAUDE.md" ]; then
+  claude_md="$cwd/CLAUDE.md"
+  project_block=$(first_block "$claude_md")
+fi
+if [ -z "$project_block" ] && command -v git >/dev/null 2>&1; then
+  top=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null)
+  if [ -n "$top" ] && [ -f "$top/CLAUDE.md" ] && [ "$top/CLAUDE.md" != "$claude_md" ]; then
+    claude_md="$top/CLAUDE.md"
+    project_block=$(first_block "$claude_md")
+  fi
+fi
+[ -n "$project_block" ] || exit 0
+
+# A block of another edition is not ours to judge.
+open_line=$(printf '%s\n' "$project_block" | head -n1)
 [ "$open_line" = "$OPEN_MARKER" ] || exit 0
 
-project_block=$(normalize < "$claude_md" | awk -v open_m="$OPEN_MARKER" -v close_m="$CLOSE_MARKER" '
-  !inside && $0 == open_m { inside = 1 }
-  inside { print }
-  inside && $0 == close_m { exit }
-') || exit 0
-[ -n "$project_block" ] || exit 0
 expected_block=$(normalize < "$BLOCK_FILE")
 # Command substitution drops trailing newlines on both sides; also drop
 # leading blank lines of the block file so a stray empty first line there

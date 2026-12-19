@@ -543,17 +543,21 @@ server reachable, or the response is malformed, produces no extra output.
 ## Routing block check
 
 A third `SessionStart` hook compares the routing block `/arknet:init` wrote
-into the project's `CLAUDE.md` (the one in the session directory, else the
-one at the root of its git checkout) with `skills/init/routing-block.md` of
+into the project's `CLAUDE.md` (the one in the session directory if it holds
+a block, else the one at the root of its git checkout) with `skills/init/routing-block.md` of
 the installed plugin -- everything from the opening to the closing marker,
-ignoring line endings and trailing whitespace. If they differ it prints one
+ignoring line endings, trailing whitespace and markers quoted inside fenced
+code. If they differ it prints one
 line asking you to re-run `/arknet:init`. A hand-edited block counts as out
 of date too: the block belongs to the plugin, and project-specific rules go
 in `CLAUDE.md` outside the markers, where a re-run never touches them. It
 runs at the same points as the compatibility check (startup, `--resume`,
 `/clear`) and needs no server. It is silent when the block is current, when
 there is no `CLAUDE.md` or no block, and when the block carries an edition
-attribute -- that block is another edition's to maintain.
+attribute -- that block is another edition's to maintain. For contributors:
+any change to `routing-block.md`, a typo fix included, makes the hook report
+the block as out of date in every attached project after the next plugin
+update, so batch wording changes rather than trickling them in.
 
 ## Export freshness nudge
 
