@@ -99,24 +99,18 @@ per field, proposal attached, in this order:
 
 ## Step 3: the CLAUDE.md routing block
 
-Append this block to the project's `CLAUDE.md`, creating the file if it does
-not exist. Write it **verbatim**, in English, whatever the project's
-`defaultLanguage` is -- the reader is Claude Code, not a human:
+Append the block in [`routing-block.md`](routing-block.md), next to this
+file, to the project's `CLAUDE.md`, creating the file if it does not exist.
+Read that file and write its whole content **verbatim**, markers included,
+in English, whatever the project's `defaultLanguage` is -- the reader is
+Claude Code, not a human. Do not retype the block from memory or from an
+older copy: that file is the single source, and a `SessionStart` hook
+compares the block in the project against it (see "Stale block" below).
 
-```markdown
-<!-- arknet:init -->
-## Architecture model
-
-This project's architecture model -- requirements, use cases, glossary terms,
-bounded contexts, architecture decisions and constraints -- lives in the
-arknet store, not in files in this repository. Read it and change it through
-the `/arknet:*` skills.
-
-Do not create requirement, use-case, glossary or ADR markdown files for this
-project. A model kept in two places drifts, and the store is the one that
-counts.
-<!-- /arknet:init -->
-```
+What the block tells a later session, besides where the model lives: before
+it proposes where code goes or where a module boundary lies, it reads the
+architecture decisions in the store. A structural proposal that contradicts
+an accepted ADR otherwise surfaces only when the architecture tests fail.
 
 Rules for writing it:
 
@@ -126,8 +120,17 @@ Rules for writing it:
   after this skill; the two write different things and never need an order.
 - **Idempotent.** The `<!-- arknet:init -->` / `<!-- /arknet:init -->` pair is
   there so a later run can *recognise* the block: on re-run, replace
-  everything between the markers in place instead of appending a second copy.
-  If the markers are absent, append the block at the end of the file.
+  everything from the opening to the closing marker in place instead of
+  appending a second copy. If the markers are absent, append the block at the
+  end of the file.
+- **Another edition's block stays untouched.** The opening marker may carry
+  an edition attribute, `<!-- arknet:init edition=<name> -->`. Such a block
+  was written by another edition's setup, which maintains it, and its wording
+  deliberately differs from this one. This skill replaces only a block whose
+  opening marker is exactly `<!-- arknet:init -->`. Finding one with an
+  edition attribute, it changes nothing in `CLAUDE.md`, appends no second
+  block, and tells the user which edition the block belongs to and that
+  that edition's setup keeps it current. Steps 1, 2 and 4 run as usual.
 - **Nothing that the store already holds** goes in: no label, no languages,
   no anchor path, no description. A copy of a stored field drifts from the
   store, which is exactly the failure the block exists to prevent.
@@ -140,6 +143,17 @@ Rules for writing it:
 
 Show the user the block (and, on a re-run, the diff against what is already
 there) before writing, and say which file you are about to touch.
+
+### Stale block
+
+The block belongs to the plugin, not to the project. After a plugin update
+nobody re-runs this skill, so a `SessionStart` hook compares the text from
+the opening to the closing marker in the project's `CLAUDE.md` with
+`routing-block.md` of the installed plugin. It stays silent when the two
+match, when there is no block, and when the block carries an edition
+attribute; otherwise it prints one line asking to re-run `/arknet:init`.
+A hand-edited block counts as out of date too: project-specific rules go in
+`CLAUDE.md` outside the markers, where a re-run never touches them.
 
 ## Step 4 (optional): name who writes
 
@@ -172,7 +186,8 @@ anything else.
 Safe by design, and the normal way to fix an incomplete registration: step 1
 reports the resolved project instead of registering anything, step 2 becomes
 a `project_update` offer for the fields still empty, step 3 replaces the
-marked block with the current wording. Nothing is duplicated and nothing is
+marked block with the current wording (unless it belongs to another
+edition). Nothing is duplicated and nothing is
 overwritten outside the markers.
 
 ## Scope boundary
