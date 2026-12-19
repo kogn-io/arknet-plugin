@@ -342,10 +342,10 @@ around the customer's needs); for the three symmetric
 ones (`Partnership`, `SharedKernel`, `SeparateWays`) it says plainly that
 the `upstream`/`downstream` fields are bookkeeping only, not a real
 asymmetry. `submit` refuses a second relationship with the exact same
-(upstream, downstream, relationshipType) triple, but the triple is
-directional: a symmetric type recorded the other way round is not caught,
-so the skill checks the recorded relationships of the pair in both
-directions first. A recorded relationship is corrected (type or direction)
+(upstream, downstream, relationshipType) triple, and for a symmetric type
+also the same pair recorded the other way round; the skill checks the
+recorded relationships of the pair in both directions first, so a repeat
+becomes a question instead of a refused document. A recorded relationship is corrected (type or direction)
 with an `arkres:Update` of that relationship resource, which keeps its IRI
 and history, and removed with an `arkres:Delete` of it.
 
@@ -783,7 +783,9 @@ language. The types a document can create are `arkreq:FunctionalRequirement`,
 created. Rules worth knowing before writing: linking a term or constraint that
 is already linked is rejected, an unknown predicate is rejected, a Delete with
 a dangling edge is rejected, and a second context relationship with the same
-(upstream, downstream, type) triple is rejected, naming the first.
+(upstream, downstream, type) triple is rejected, naming the first -- for
+`Partnership`, `SharedKernel` and `SeparateWays` also one with upstream and
+downstream swapped.
 
 An actor and a role are separate resources: the actor is the carrier (a
 person, an organisation, a piece of software), the role the named function it
