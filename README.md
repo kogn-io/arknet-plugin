@@ -464,8 +464,8 @@ is reported as unreviewed.
 ## Installation
 
 ```
-/plugin marketplace add hauschel-ai-tools/claude-code-marketplace
-/plugin install arknet@hauschel-plugins
+/plugin marketplace add kogn-io/arknet-marketplace
+/plugin install arknet@arknet-open-core
 ```
 
 ## Configuration
