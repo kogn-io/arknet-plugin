@@ -7,7 +7,7 @@ description: "Write, review and maintain Architecture Decision Records as first-
 You maintain the Architecture Decision Records of the project you are working in as resources
 in its arknet store -- not as files. Every decision you write goes through arknet's `submit`
 tool as a document of activities, is SHACL-validated on the way in, and gets a store code
-(`ADR-1`, `ADR-2`, ...) scoped to the project. Your job: keep every ADR a record of a **durable decision and its
+(`ADR-1`, `ADR-2`, ...) scoped to the dataset. Your job: keep every ADR a record of a **durable decision and its
 lasting consequences**, never a status report or an implementation snapshot.
 
 ## Is this the right skill for this project?
@@ -38,7 +38,7 @@ session -- never guess one, never ask for one.
 | `arkres:Update` | `arkres:set`/`arkres:clear` on fields of the record -- text corrections, the status transitions, `supersededBy` (see "Lifecycle"). |
 | `arkres:AddTo` / `arkres:RemoveFrom` / `arkres:UpdateIn` | Append (or, while `PROPOSED`, insert at a position) a consequence or considered option, take one out, patch one in place by position; add or remove one edge of a reference list (see "Correcting a decision"). |
 | `arkres:Delete` | Removes a record entered by mistake -- see "Deleting a decision" below. |
-| `adr_check` | Reads the whole corpus and reports what a machine can decide about it, in two separated blocks and without changing anything -- `Facts` (a `decisionDate` on a decision not yet taken, no consequence or no considered option recorded, an option space with nothing `CHOSEN` on a decision that was taken, a decision that addresses no requirement and affects no bounded context -- expected, not a defect, for a decision that is genuinely project-wide (see the `affectsContext` bullet below) -- an `ADR-n` named in the prose the project does not hold or that no `supersedes`/`supersededBy`/`relatedTo` edge backs) and `Suspicions` (tracker references, address/port literals, status prose, near-identical titles -- each a hint, not a defect). Also names, in its own output, what it does not check: whether a record bundles more than one decision, whether two records contradict each other, whether a consequence says anything, whether a `decision` field's sentences beyond the first each add a determination the first does not already carry rather than repeating it or anticipating a consequence, and what the other language variant says -- it reads one variant per field (`displayLocale`, default: the project's language), so a pattern present only in a variant this run did not read is not found; in a multilingual store, run it again for the other language. Read this first (see "Read everything first" below) -- its `Facts` replace the mechanical half of several review rules below; its `Suspicions` and not-checked list still need a reader's judgement, never a status change on their own. |
+| `adr_check` | Reads the whole corpus and reports what a machine can decide about it, in two separated blocks and without changing anything -- `Facts` (a `decisionDate` on a decision not yet taken, no consequence or no considered option recorded, an option space with nothing `CHOSEN` on a decision that was taken, a decision that addresses no requirement and affects no bounded context -- expected, not a defect, for a decision that is genuinely project-wide (see the `affectsContext` bullet below) -- an `ADR-n` named in the prose the dataset does not hold or that no `supersedes`/`supersededBy`/`relatedTo` edge backs) and `Suspicions` (tracker references, address/port literals, status prose, near-identical titles -- each a hint, not a defect). Also names, in its own output, what it does not check: whether a record bundles more than one decision, whether two records contradict each other, whether a consequence says anything, whether a `decision` field's sentences beyond the first each add a determination the first does not already carry rather than repeating it or anticipating a consequence, and what the other language variant says -- it reads one variant per field (`displayLocale`, default: the dataset's language), so a pattern present only in a variant this run did not read is not found; in a multilingual store, run it again for the other language. Read this first (see "Read everything first" below) -- its `Facts` replace the mechanical half of several review rules below; its `Suspicions` and not-checked list still need a reader's judgement, never a status change on their own. |
 
 Creating a decision -- what `describe` does not tell you about judgement:
 
@@ -209,7 +209,7 @@ not validate decision *quality*. That is still yours to enforce:
   proposal; status stays `PROPOSED`, and the transition onward is the user's call (see
   "Accepting a proposal" below).
 - **No `ADR-n` codes in the prose.** `context`, `decision`, consequences and considered
-  options name the thing itself ("the registered project identity"), never a peer decision's
+  options name the thing itself ("the registered dataset identity"), never a peer decision's
   code -- the connection is carried by `relatedTo` (or `supersededBy`/`addressesRequirement`,
   as the case is), which `resource_get` shows. A record cannot know the code of a decision
   written after it, so a code in the prose is one split or reorder away from stale.
@@ -346,7 +346,7 @@ the submit that creates the record** rather than write speculatively and plan to
 afterwards -- the correction path exists, but only for as long as the decision stays `PROPOSED`
 (translations aside).
 
-In a project that maintains more than one language, set every maintained language of a changed
+In a dataset that maintains more than one language, set every maintained language of a changed
 field in the same document, so no variant is left behind; a language missing from a field
 altogether is what `store_check`'s `LANGUAGE` check reports.
 

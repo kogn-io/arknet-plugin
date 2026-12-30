@@ -30,8 +30,8 @@ cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null) || exit 0
 # that contains "arknet" -- `submit` alone is a generic name another MCP
 # server may also use. Kept in sync with the tools that write the store: `submit` (every
 # model write -- requirements, constraints, use cases, glossary, bounded
-# contexts, ADRs, actors, roles) and the project tools.
-WRITE_TOOL_REGEX='^mcp__[A-Za-z0-9_-]*arknet[A-Za-z0-9_-]*__(submit|project_(add|adopt|attach_anchor|rename|update))$'
+# contexts, ADRs, actors, roles) and the dataset tools.
+WRITE_TOOL_REGEX='^mcp__[A-Za-z0-9_-]*arknet[A-Za-z0-9_-]*__(submit|dataset_(add|adopt|attach_anchor|rename|update))$'
 
 # Read the transcript line by line rather than as one multi-document jq
 # input -- fromjson? turns a malformed line into `empty` instead of
@@ -48,7 +48,7 @@ wrote=$(jq -R -r --arg re "$WRITE_TOOL_REGEX" '
 [ -n "$wrote" ] || exit 0
 
 # Discover an export snapshot: a directory holding at least one .trig file
-# (a project_export full dump), outside target/, node_modules/, .git/,
+# (a dataset_export full dump), outside target/, node_modules/, .git/,
 # bounded search depth so this stays cheap in a large working tree.
 snapshot_dir=$(find "$cwd" -maxdepth 4 \
   \( -path '*/target' -o -path '*/node_modules' -o -path '*/.git' \) -prune -o \

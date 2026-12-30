@@ -17,7 +17,7 @@
 # current by another edition's setup, not by this plugin.
 #
 # Needs no arknet server, so it is separate from hooks/check-arknet-compat.sh
-# and hooks/report-project-anchor.sh. Never the reason a session fails to
+# and hooks/report-dataset-anchor.sh. Never the reason a session fails to
 # start -- any failure here exits silently.
 set -u
 

@@ -38,7 +38,7 @@ approximating it here.
 | `resource_list` (`type=arkarch:ADR`, `status=arkarch:Proposed`) | Every decision still `PROPOSED`, one line each with code, name and status. | Hard fact |
 | `adr_check` | Every recorded decision, checked for what is mechanically decidable and reported as `Facts`/`Suspicions` plus a not-checked list -- reads only, changes nothing. Report the `Facts` block as-is; a `Suspicion` or a not-checked entry is a candidate for `/arknet:adr`, not a finding on par with a `Fact` -- do not phrase either as a defect, and never propose a status change from either block. | Hard fact |
 | `resource_list` (`type=arkddd:BoundedContext`, and `type=arkddd:ContextRelationship` with `full: true`) | Every registered Bounded Context, and every recorded relationship with its `upstream` and `downstream` context (see `/arknet:context-map`) -- the compact relationship line names neither, hence `full`. A context that appears as neither side of any relationship has none recorded. `resource_get` on a context shows the same from its side: its incoming edges list every relationship naming it. | Judgement candidate |
-| `text_search` | Substring search over every literal in the project, regardless of any edge. Reaches further than `store_check`'s `ORPHAN` mentions list (which matches on word boundaries): a hit here is the same kind of candidate, never a finding on its own -- route it to the specialist skill for the resource it names. | Judgement candidate |
+| `text_search` | Substring search over every literal in the dataset, regardless of any edge. Reaches further than `store_check`'s `ORPHAN` mentions list (which matches on word boundaries): a hit here is the same kind of candidate, never a finding on its own -- route it to the specialist skill for the resource it names. | Judgement candidate |
 
 No new MCP tools -- all of them already exist and are used the same way their
 owning skills (`/arknet:req-interview`, `/arknet:adr`, `/arknet:context-map`,
@@ -73,7 +73,7 @@ owning skills (`/arknet:req-interview`, `/arknet:adr`, `/arknet:context-map`,
      not-checked list are not hard facts -- route them to `/arknet:adr` as a
      hint in step 2 instead of listing them here, and never propose a status
      change from either block. The run reads one language variant per field
-     (`displayLocale`, default: the project's language) and its output does
+     (`displayLocale`, default: the dataset's language) and its output does
      not name that language, so in a store that keeps more than one language
      pass `displayLocale` explicitly, name that tag in the report, and run it
      once per language -- a `Facts` block without a finding holds for that
