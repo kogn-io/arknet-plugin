@@ -20,12 +20,12 @@ its own release cycle.
 - [Installation](#installation)
 - [Configuration](#configuration)
 - [Compatibility check](#compatibility-check)
-- [Project anchor report](#project-anchor-report)
+- [Dataset anchor report](#dataset-anchor-report)
 - [Routing block check](#routing-block-check)
 - [Export freshness nudge](#export-freshness-nudge)
 - [Getting started](#getting-started)
 - [MCP Tools](#mcp-tools)
-  - [Projects](#projects)
+  - [Datasets](#datasets)
   - [Writing: `describe` and `submit`](#writing-describe-and-submit)
   - [Name who writes (optional)](#name-who-writes-optional)
   - [Reading](#reading)
@@ -67,25 +67,25 @@ says so. The block belongs to the plugin: after a plugin update a
 `SessionStart` hook reports a block that no longer matches the installed
 plugin's wording (see [Routing block check](#routing-block-check)).
 
-Second, it makes the current directory **resolve to the right project** in the
-store. That is a choice between three tools, not one call: `project_add` for a
-genuinely new project, `project_attach_anchor` when the same project is
-already registered under another directory (a git worktree, a second
-checkout, another IDE workspace), and `project_adopt` for a dataset that
-already holds data but no registration. The wrong one does not fail --
-`project_add` from a worktree silently creates a *second* project, which
-only `project_delete` from another directory removes again -- while the
-right one, called naively, does: `project_attach_anchor` resolves the
-project through the caller's own anchor and needs `callerAnchor` from a
+Second, it makes the current directory **resolve to the right dataset** in the
+store. That is a choice between three tools, not one call: `dataset_add` for a
+genuinely new project, `dataset_attach_anchor` when the same project
+already has a dataset under another directory (a git worktree, a second
+checkout, another IDE workspace), and `dataset_adopt` for an unregistered
+dataset that already holds data. The wrong one does not fail --
+`dataset_add` from a worktree silently creates a *second* dataset, which
+only `dataset_delete` from another directory removes again -- while the
+right one, called naively, does: `dataset_attach_anchor` resolves the
+dataset through the caller's own anchor and needs `callerAnchor` from a
 directory that is not registered yet. The skill proposes the case it reads
-from `project_list` and lets the user confirm it before writing. For a
-project that already resolves, it shows the state and offers
-`project_update` -- in particular for an absent `languages` set, without
+from `dataset_list` and lets the user confirm it before writing. For a
+directory that already resolves, it shows the state and offers
+`dataset_update` -- in particular for an absent `languages` set, without
 which `store_check`'s language check reports `LANGUAGE: not checked` and is
 silently off.
 
 An optional last step explains how to **name who writes**: the code of an
-actor from the project's own register, passed as the `actor` parameter of
+actor from the dataset's own register, passed as the `actor` parameter of
 `submit` (see "Name who writes" under [MCP Tools](#mcp-tools)). It never
 guesses a code, never creates an actor for it and never writes the code into
 any file.
@@ -228,7 +228,7 @@ against arknet's store (`describe`/`submit`, read back with
 `resource_list`/`resource_get`), not markdown tables -- until a shared, testable understanding is reached. Two
 entry points: greenfield (an idea or wish) and brownfield (interrogate an
 existing codebase and let the code raise questions). Either way the project
-has to resolve to a project in the store first -- if it does not, the skill
+has to resolve to a dataset in the store first -- if it does not, the skill
 stops and points at `/arknet:init` rather than guessing a registration call.
 
 The same skill also runs a **full-set audit**: on a phrasing like "review the
@@ -265,7 +265,7 @@ about). It interrogates the user on every gap it finds.
 
 A third mode, **autonomous**, is for exactly the case dialogue cannot cover:
 a finished document (a spec, a ticket, a change notice) and nobody to ask.
-It keeps every rule above -- write order, the project precondition, the
+It keeps every rule above -- write order, the dataset precondition, the
 ripple check -- and replaces only the questions with a reasoned decision,
 marked as an assumption (`ASSUMPTION: ...`, in whichever field already
 carries reasoning, so a later `text_search` finds every one) rather than a
@@ -404,7 +404,7 @@ everyday word used in its ordinary sense as often as on a real gap), and
 `adr_check`'s `Suspicions`/not-checked list, each phrased as a question
 ("worth a look?"), never as a defect on par with an orphaned requirement or
 a `Fact` -- and never as a proposed status change. `text_search` (a
-project-wide substring search over every literal) is the same kind of hint,
+dataset-wide substring search over every literal) is the same kind of hint,
 reached for on demand to check a specific wording rather than run on every
 pass. Every finding then names the same next step -- `/arknet:store-review`,
 the pass that applies each resource type's reader-level rules -- rather than
@@ -480,19 +480,19 @@ arknet daemon over Streamable HTTP:
       "type": "http",
       "url": "http://127.0.0.1:47331/mcp",
       "headers": {
-        "X-Arknet-Project-Anchor": "${PWD}"
+        "X-Arknet-Dataset-Anchor": "${PWD}"
       }
     }
   }
 }
 ```
 
-The `X-Arknet-Project-Anchor` header routes each call to the arknet project
+The `X-Arknet-Dataset-Anchor` header routes each call to the arknet dataset
 anchored at your current session's start directory -- the daemon is shared
-across all projects on the machine, one project per repository.
+across all projects on the machine, one dataset per repository.
 
 The distribution file deliberately carries no `X-Arknet-Actor` header: an
-actor code only counts in the project that assigned it, so the skills pass
+actor code only counts in the dataset that assigned it, so the skills pass
 it per call as the `actor` parameter of `submit`, and only when the user
 names one in the session (see "Name who writes" under
 [MCP Tools](#mcp-tools)).
@@ -516,17 +516,17 @@ that context, so they are left out rather than repeating a warning the
 session already has. The check is silent otherwise: no server reachable,
 or everything present, produces no extra output.
 
-## Project anchor report
+## Dataset anchor report
 
 A second, separate `SessionStart` hook reports which registered arknet
-project the current directory resolves to as an anchor -- "this directory
-resolves to project X", or, if no registered project has this directory as
-an anchor, that it has no project and a pointer at `/arknet:init`, plus a
-hint if a parent directory is a registered anchor of some project (you
+dataset the current directory resolves to as an anchor -- "this directory
+resolves to dataset X", or, if no registered dataset has this directory as
+an anchor, that it has no dataset and a pointer at `/arknet:init`, plus a
+hint if a parent directory is a registered anchor of some dataset (you
 probably started in a subdirectory of it). This matters because a git
-worktree or a second checkout of an already-registered project is not
-itself a registered anchor, and a plain `project_add` from there would
-silently create a second project that only `project_delete`, called
+worktree or a second checkout of a project that already has a dataset is not
+itself a registered anchor, and a plain `dataset_add` from there would
+silently create a second dataset that only `dataset_delete`, called
 from another directory, removes again. Seeing the resolved label (or its
 absence) makes the missing anchor visible before that mistake happens.
 
@@ -564,9 +564,9 @@ update, so batch wording changes rather than trickling them in.
 
 If your project keeps a reproducible export of the arknet store in the
 working tree (a directory holding a `.trig` full dump, as produced by
-`project_export`) for readers without a running server, that snapshot goes
+`dataset_export`) for readers without a running server, that snapshot goes
 stale the moment the store is written again. A `Stop` hook watches for this:
-once per session, if a store-writing arknet tool (`submit`, `project_update`,
+once per session, if a store-writing arknet tool (`submit`, `dataset_update`,
 and so on) was called -- recognised only on an MCP server whose name contains
 `arknet`, since `submit` alone is a generic tool name -- and such an export directory is found
 in the project, it adds a one-line reminder to regenerate the snapshot
@@ -580,9 +580,9 @@ it does not create one.
 
 Once the daemon is running and the plugin is installed and configured (see
 above), start Claude Code from your project's directory -- that directory is
-the anchor every call is routed by. Session start reports which project (if
-any) that directory resolved to, see [Project anchor
-report](#project-anchor-report).
+the anchor every call is routed by. Session start reports which dataset (if
+any) that directory resolved to, see [Dataset anchor
+report](#dataset-anchor-report).
 
 **Onboard the project, once:**
 
@@ -591,7 +591,7 @@ report](#project-anchor-report).
 ```
 
 It decides which registration call this directory actually needs
-(`project_add`, `project_adopt` or `project_attach_anchor`), asks for the
+(`dataset_add`, `dataset_adopt` or `dataset_attach_anchor`), asks for the
 label, the default language, the set of languages the model will be
 maintained in and an optional description -- one question at a time, each
 with its own proposal -- and appends the routing block to your project's
@@ -680,59 +680,59 @@ exist yet) are rejected with a didactic error rather than silently accepted.
 Reads go through `resource_list`/`resource_get`; every write is a `submit`
 document (see "Writing" below).
 
-### Projects
+### Datasets
 
-A project is what an anchor -- your session's start directory, sent as the
-`X-Arknet-Project-Anchor` header -- resolves to; every other tool below
-operates inside the project the call comes from. Prefer `/arknet:init` over
-calling these directly: three of them can register a project, only one of
-them is right in a given situation. A stray project from a wrong
-`project_add` can be removed with `project_delete` (from another directory);
-a wrong `project_attach_anchor` or `project_adopt` has no undo tool, and
-`project_delete` there would remove the real project or the adopted data.
+A dataset is what an anchor -- your session's start directory, sent as the
+`X-Arknet-Dataset-Anchor` header -- resolves to; every other tool below
+operates inside the dataset the call comes from. Prefer `/arknet:init` over
+calling these directly: three of them can register a dataset, only one of
+them is right in a given situation. A stray dataset from a wrong
+`dataset_add` can be removed with `dataset_delete` (from another directory);
+a wrong `dataset_attach_anchor` or `dataset_adopt` has no undo tool, and
+`dataset_delete` there would remove the real dataset or the adopted data.
 
-- `project_list` -- every registered project with its anchors, default
-  language, maintained languages and description, plus the datasets in the
-  store that no project claims yet (the candidates for `project_adopt`).
-- `project_add` -- register a new project (`label`, optional
+- `dataset_list` -- every registered dataset with its anchors, default
+  language, maintained languages and description, plus the unregistered
+  datasets in the store (the candidates for `dataset_adopt`).
+- `dataset_add` -- register a new dataset (`label`, optional
   `defaultLanguage`, optional `languages`, optional `description` with its
-  `language` tag). The calling directory becomes the project's first anchor;
+  `language` tag). The calling directory becomes the dataset's first anchor;
   the optional `anchor`/`anchorType` are only for clients that cannot supply
   one.
-- `project_adopt` -- claim an existing, unregistered dataset (`datasetId` as
-  `project_list` reports it, plus a `label`) as the project this call comes
-  from -- for data written before projects were registered, or restored from
+- `dataset_adopt` -- claim an existing, unregistered dataset (`datasetId` as
+  `dataset_list` reports it, plus a `label`) as the one this call comes
+  from -- for data written before datasets were registered, or restored from
   a backup. The dataset keeps its identity and its data.
-- `project_attach_anchor` -- attach a further `anchor` to the caller's
-  project, for a second directory working on the same project (a git
+- `dataset_attach_anchor` -- attach a further `anchor` to the caller's
+  dataset, for a second directory working on the same project (a git
   worktree, another checkout, another IDE workspace). This, not
-  `project_add`, is the call from a second directory -- and from there it
-  needs `callerAnchor` (an anchor the project already has), because the
-  caller's own directory does not resolve to any project yet.
-- `project_update` -- correct the caller's project: `description` (+
-  `language`), `defaultLanguage`, and `languages`, the set the project
+  `dataset_add`, is the call from a second directory -- and from there it
+  needs `callerAnchor` (an anchor the dataset already has), because the
+  caller's own directory does not resolve to any dataset yet.
+- `dataset_update` -- correct the caller's dataset: `description` (+
+  `language`), `defaultLanguage`, and `languages`, the set the dataset
   undertakes to maintain its model in. `languages` is the target state
   `store_check` compares against, and `defaultLanguage` has to be one of its
   members; passing an empty list removes the set, omitting it leaves it
   untouched.
-- `project_rename` -- change the project's human-readable `label`. Identity
+- `dataset_rename` -- change the dataset's human-readable `label`. Identity
   and anchors are unaffected.
-- `project_delete` -- remove a registered project completely: registry entry,
-  all its anchors and its dataset with the whole model and revision history.
-  Named explicitly by id or label (`project`) as `project_list` shows them;
-  the project the call itself comes from is refused, so a stray project is
-  removed from a session in another directory. A project that still holds
+- `dataset_delete` -- remove a registered dataset completely: registry entry,
+  all its anchors and the whole model with its revision history. Named
+  explicitly by id or label (`dataset`) as `dataset_list` shows them;
+  the dataset the call itself comes from is refused, so a stray dataset is
+  removed from a session in another directory. A dataset that still holds
   model resources or revisions needs `confirm=true` -- without it the call is
   refused and names what would be lost. Also removes an unregistered dataset
   by its id. Cannot be undone.
-- `project_export` -- back up the store as a timestamped `.trig` file (with
+- `dataset_export` -- back up the store as a timestamped `.trig` file (with
   provenance, self-description and a trailing export-metadata graph naming
   the server version, build time, export time and every shipped ontology
   module's version) into the server's export directory. Exports every
-  registered project by default; `projectOnly` narrows it to the project
-  this call addresses. `projectAnchor` selects that project explicitly but
-  is only accepted together with `projectOnly=true` -- a full export
-  addresses no single project, so the call is rejected rather than the
+  registered dataset by default; `datasetOnly` narrows it to the dataset
+  this call addresses. `datasetAnchor` selects that dataset explicitly but
+  is only accepted together with `datasetOnly=true` -- a full export
+  addresses no single dataset, so the call is rejected rather than the
   anchor ignored. No matching import/restore tool yet.
 
 ### Writing: `describe` and `submit`
@@ -753,7 +753,7 @@ tools of its own.
   all, in one transaction. The answer lists every created, updated and
   deleted resource with its IRI and business code; a rejection names what
   failed and changes nothing. Parameters: `document`, the optional
-  `projectAnchor`, and the optional `actor` (see "Name who writes" below).
+  `datasetAnchor`, and the optional `actor` (see "Name who writes" below).
 
 A document is a set of activities, each a node typed with an activity class
 whose `arkres:object` is the resource it acts on:
@@ -806,7 +806,7 @@ shape per type is `describe`'s answer.
 ### Name who writes (optional)
 
 A write through `submit` can name the actor it comes from: the business code
-of an actor in the project's own actor register, such as `ACTOR-3`, passed as
+of an actor in the dataset's own actor register, such as `ACTOR-3`, passed as
 the optional `actor` parameter of `submit`. The server records that actor as
 the creator of every history entry the write adds; `resource_history` shows
 it per entry, or `actor not given`, together with the
@@ -814,23 +814,23 @@ client software the MCP handshake named (`clientInfo`).
 
 - Find the code with `resource_list` on `arkact:Actor`; never guess one and
   never create an actor just to have one to name. A code that names no actor
-  of the project rejects the write.
+  of the dataset rejects the write.
 - No parameter means no actor: the write is applied, its entries carry no
   creator.
-- A code counts only in the project that assigned it. The skills pass it on
+- A code counts only in the dataset that assigned it. The skills pass it on
   a `submit` only when the user has named a code in the running session; they
   never ask for one, and the plugin never writes it into `CLAUDE.md` or any
   other file. `/arknet:init` can look the code up as an optional step.
 - The server also reads an `X-Arknet-Actor` header (the parameter wins for
   one call). That is a service option the plugin does not use: its
-  `.mcp.json` applies to every project, and carrying the header from a
+  `.mcp.json` applies to every dataset, and carrying the header from a
   project-local configuration means registering the daemon a second time --
   two full tool sets in one session.
 - The code is self-reported and verified by nobody, like the anchor.
 
 ### Reading
 
-- `resource_list` -- the resources of the project, one compact line each (code,
+- `resource_list` -- the resources of the dataset, one compact line each (code,
   type, label, status), for one `type` (a resource class as prefixed name or
   label, subclasses included, e.g. `arkreq:Requirement`, `arkreq:Constraint`,
   `arkact:Actor`, `arkarch:ADR`) or, without `type`, for all of them. `status`
@@ -855,13 +855,13 @@ client software the MCP handshake named (`clientInfo`).
   option space with nothing `CHOSEN` on a decision that was taken, a
   decision addressing no requirement and affecting no bounded context --
   expected, not a defect, for a decision that is genuinely project-wide, an
-  `ADR-n` in the prose the project does not hold or no edge backs) and
+  `ADR-n` in the prose the dataset does not hold or no edge backs) and
   `Suspicions` (tracker references, address/port literals, status prose,
   near-identical titles -- each a hint, not a defect). Names, in its own
   output, what it does not check: bundled decisions, contradiction between
   records, whether a consequence has substance, whether the other language
   variant carries the same pattern. It reads one language variant per field
-  (`displayLocale`, falling back to the project's default language): a
+  (`displayLocale`, falling back to the dataset's default language): a
   pattern present only in a variant this run did not read is not found, so
   in a store kept in more than one language the check has to be run for
   each language separately.
@@ -881,7 +881,7 @@ client software the MCP handshake named (`clientInfo`).
   requirement/use-case text, and which never are -- raw data for spotting a
   homonym (same term, different meaning per context) vs. a true duplicate.
 - `text_search` -- free-text, case-insensitive substring search over every
-  literal in the project, across every field and language tag. Finds a
+  literal in the dataset, across every field and language tag. Finds a
   prose mention `impact_analysis` cannot see, since that tool only follows
   a fixed set of edges: a mention with no backing `usesTerm`/
   `addressesRequirement`/... edge is invisible to it. Each hit names the
@@ -894,12 +894,12 @@ client software the MCP handshake named (`clientInfo`).
 - `store_overview` -- workspace-wide digest (resource/triple/type counts, one
   line per resource) plus two self-contained HTML pages written to disk: the
   developer report and a specification-style report for business readers.
-- `store_check` -- check this project's stored model against what it
+- `store_check` -- check this dataset's stored model against what it
   declares about itself; read-only, changes and refuses nothing. `checks`
   selects which checks to run (a list of names, omit or pass an empty list
   to run all -- today there are four). `LANGUAGE` reports every field
   carrying at least one language-tagged value but not one for each language
-  `project_update`'s `languages` declares, one row per resource and field
+  `dataset_update`'s `languages` declares, one row per resource and field
   naming the missing tags; with no declared `languages` set there is no
   target state to compare against, so it reports `LANGUAGE: not checked`
   instead of a clean result. `ROLE_TERM_DUPLICATE` reports every role and

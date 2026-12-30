@@ -56,7 +56,7 @@ lines in a file, read back with `resource_list`/`resource_get`.
   description, use-case text) only: the *word* stays unchanged where prose
   would be reworded, but the literal under the new tag is not skipped.
 - **Every text literal carries its own language tag** (`"Order"@en`). There
-  is no language argument and no fallback to the project's default: an
+  is no language argument and no fallback to the dataset's default: an
   untagged literal in a multilingual field is rejected. The exception is
   `arkreq:qualityCategory`, a plain string written without a tag
   (`"performance"`): a tagged value only draws a warning, but it is fixed at
@@ -74,13 +74,13 @@ lines in a file, read back with `resource_list`/`resource_get`.
   point of the write *is* the language.
 - **A correction under one language leaves the other one as it was -- and
   nothing tells you.** `submit` does not report which maintained language a
-  write left behind. In a project that maintains more than one language,
+  write left behind. In a dataset that maintains more than one language,
   correct every language in the same document while the corrected wording is
   in front of you, or read the field first (`resource_get` with
   `allLanguages: true`) and decide whether the other variant needs the same
   correction. A field that does not carry a maintained language at all is a
   **gap**, not a stale variant -- that is what `store_check`'s `LANGUAGE`
-  check reports, and it needs the project's declared `languages` set to
+  check reports, and it needs the dataset's declared `languages` set to
   report anything at all. Renaming a term is a document that sets
   `skos:prefLabel` under every tag the term carries, since the one-word rule
   rejects a rename that leaves one tag behind. Removing a child
@@ -95,11 +95,12 @@ lines in a file, read back with `resource_list`/`resource_get`.
   **questions, never answers**.
 
 **Precondition (brownfield and greenfield alike): the project has to resolve
-to a project in the store.** Run `project_list` before the first write and
+to a dataset in the store.** Run `dataset_list` before the first write and
 check that an anchor matches the directory you are working in. If none does,
 stop and point the user at `/arknet:init` -- registering it here would mean
-guessing between `project_add`, `project_adopt` and `project_attach_anchor`,
-and a wrong guess silently creates a second project that no tool can delete.
+guessing between `dataset_add`, `dataset_adopt` and `dataset_attach_anchor`,
+and a wrong guess silently creates a second dataset that only
+`dataset_delete`, called from another directory, removes again.
 
 **Elicitation order is not write order** -- two different orders, and mixing
 them up is the standard failure of this skill. *Elicited* along flows: use
@@ -195,7 +196,7 @@ A third mode alongside the two entry points above -- greenfield or
 brownfield, the source does not matter, only the absence of anyone to ask
 does. A finished document (a spec, a ticket, an existing specification, a
 change notice) is interrogated exactly as above, and every rule in this
-file still holds -- write order, the project precondition, the ripple
+file still holds -- write order, the dataset precondition, the ripple
 check -- but wherever the protocol below says *ask the user*, this mode
 makes a reasoned decision instead and marks it as an assumption, rather
 than stopping for an answer nobody can give. It does not carry the
@@ -284,7 +285,7 @@ type never changes afterwards.
   never deleted and re-created -- re-creating loses the code and every link
   into it.
 - **Who writes** -- `submit` takes an optional `actor` (an `ACTOR-n` code of
-  this project's actor register) recorded on the history entries. Pass it
+  this dataset's actor register) recorded on the history entries. Pass it
   only when the user has named a code in this session; never guess one and
   never ask for one -- without it the write simply carries no actor.
 
@@ -381,7 +382,7 @@ role" above). A role may start, and stay, unfilled.
   broader term.
 - **Related** (`skos:related`) -- already-existing terms this one is
   associatively connected to: a domain neighbourhood without hierarchy, e.g.
-  "Anchor" and "Project" -- neither is a kind of the other, yet one is not
+  "Anchor" and "Dataset" -- neither is a kind of the other, yet one is not
   understood without the other. The relation is symmetric and shows on both
   terms in `resource_get`, but it is stored in one direction only: write it
   on one of the two, never both -- adding it on a term whose peer already
@@ -974,7 +975,7 @@ actor/role references). A rename or wording change needs one more step
 `impact_analysis` cannot cover: it only walks edges, so a prose mention of
 the old wording with no `usesTerm`/`realises` edge behind it stays
 invisible to it. Run `text_search` for the old wording across the whole
-project -- a substring match over every literal, regardless of any edge --
+dataset -- a substring match over every literal, regardless of any edge --
 and treat every hit as a candidate to update, the same way a `store_check`
 `ORPHAN` hint is a candidate rather than a finding. Only
 fall back to re-reading the `resource_list` listings for
@@ -989,7 +990,7 @@ to drafting: run it before the draft is shown for confirmation, so the
 text the user confirms already names the term instead of the list.
 
 - **Before the write:** if the draft lists three or more values, fields
-  or states, `text_search` each value across the project (one call per
+  or states, `text_search` each value across the dataset (one call per
   value -- the query is a single substring).
   - A term carries the list (its definition names the values, not just
     one of them in passing) -> link the term and remove the bare list

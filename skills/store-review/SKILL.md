@@ -31,13 +31,13 @@ prose verdict cannot be seen to be incomplete -- only a table can.
 - **Anything that should change the store** belongs to the specialist skill
   too. This skill produces findings; it never resolves one.
 
-## Which project
+## Which dataset
 
-Every tool below reads the project the current working directory resolves to.
-If the user wants the review run against a different project, pass its
-registered anchor as `projectAnchor` on **every** call -- `project_list` shows
-which anchors are registered for which project. Name in the report which
-project was reviewed; a report that does not say what it looked at cannot be
+Every tool below reads the dataset the current working directory resolves to.
+If the user wants the review run against a different dataset, pass its
+registered anchor as `datasetAnchor` on **every** call -- `dataset_list` shows
+which anchors are registered for which dataset. Name in the report which
+dataset was reviewed; a report that does not say what it looked at cannot be
 checked later.
 
 ## The five rules
@@ -49,7 +49,7 @@ checked later.
    own observation. Where a tool names in its own output what it does *not*
    check, that boundary is part of the report too: it is exactly the part
    the reader level has to cover. `adr_check` reads one language variant per
-   field (`displayLocale`, default: the project's language) and its output
+   field (`displayLocale`, default: the dataset's language) and its output
    does not name that language; in a store that keeps more than one
    language, pass `displayLocale` explicitly, run it once per language, and
    name the tag each run used -- "no finding" holds for that variant only.
@@ -65,7 +65,7 @@ checked later.
    will read that wording as settled; it finds nothing because it already
    agrees. One subagent per resource type, running in parallel.
 4. **Findings stay in the report.** This skill never calls `submit` or a
-   writing `project_*` tool, for any resource type, ever -- not even to
+   writing `dataset_*` tool, for any resource type, ever -- not even to
    correct something a finding makes obvious. Ask the
    user where the report goes (a file, or a comment on an issue they name) and
    put it there; never post it anywhere on your own initiative. What follows
@@ -83,15 +83,15 @@ checked later.
 
 | Tool | Level | Role |
 |---|---|---|
-| `project_list` | -- | Which projects and anchors exist -- only needed when the review targets a project other than the current directory's. |
-| `adr_check` | Mechanical | The whole decision corpus, checked for what is mechanically decidable: `Facts` (a date on a decision not taken, no consequence or considered option recorded, nothing `CHOSEN` on a taken decision, a decision addressing no requirement and affecting no context, an `ADR-n` in the prose the project does not hold or no edge backs) and `Suspicions` (tracker references, address/port literals, status prose, near-identical titles). Names its own not-checked list in its output. |
-| `store_check` | Mechanical | The stored model against what the project declares about itself, across four checks: the maintained-language set, role/term name duplicates, main-flow use-case steps no acceptance criterion stands behind (extension steps out of scope), and orphaned artifacts (`ORPHAN`) -- requirements no use case realises, glossary terms never referenced, a term named in text without the backing edge, and constraints nothing is bound by. The mention check inside `ORPHAN` matches on word boundaries without stemming, so it also surfaces an everyday word used in its ordinary sense; read those hits as candidates, not findings on par with the rest. |
+| `dataset_list` | -- | Which datasets and anchors exist -- only needed when the review targets a dataset other than the current directory's. |
+| `adr_check` | Mechanical | The whole decision corpus, checked for what is mechanically decidable: `Facts` (a date on a decision not taken, no consequence or considered option recorded, nothing `CHOSEN` on a taken decision, a decision addressing no requirement and affecting no context, an `ADR-n` in the prose the dataset does not hold or no edge backs) and `Suspicions` (tracker references, address/port literals, status prose, near-identical titles). Names its own not-checked list in its output. |
+| `store_check` | Mechanical | The stored model against what the dataset declares about itself, across four checks: the maintained-language set, role/term name duplicates, main-flow use-case steps no acceptance criterion stands behind (extension steps out of scope), and orphaned artifacts (`ORPHAN`) -- requirements no use case realises, glossary terms never referenced, a term named in text without the backing edge, and constraints nothing is bound by. The mention check inside `ORPHAN` matches on word boundaries without stemming, so it also surfaces an everyday word used in its ordinary sense; read those hits as candidates, not findings on par with the rest. |
 | `trace_matrix` | Mechanical | Per requirement: which terms it uses, which use case(s) realise it. |
 | `resource_list` | Reader | The inventory of one resource type, one line per resource (code, label, status), by `type`: `arkarch:ADR`, `arkreq:Requirement`, `arkreq:Constraint`, `arkreq:UseCase`, `skos:Concept`, `arkddd:BoundedContext`, `arkddd:ContextRelationship`, `arkact:Actor`, `arkact:Role` -- an abstract class lists all its concrete types. With `full: true` each resource is rendered as `resource_get` renders it, a limited number per call (the answer names the offset to continue from); that is how the readers working from use cases as *material* rather than as the resource under review -- the Bounded Context and context-relationship ones -- get the steps and extensions, and how the context-relationship reader sees each relationship's `upstream`, `downstream` and type, which the compact line does not show. |
 | `resource_get` | Reader | Each record in full, for its reviewer: every field in the order `describe` lists them, the children in order (acceptance criteria, use-case steps and extensions, consequences, considered options), the outgoing edges with code and label, and the incoming edges -- for a Bounded Context, every `ContextRelationship` naming it. Up to 50 handles per call. The use-case reviewer reads each record this way: the compact listing carries none of the trigger, pre-/postcondition, role and per-step `realises` fields its checklist asks about. |
 | `role_usecase_matrix`, `term_cooccurrence` | Reader | Raw bipartite/co-occurrence data. The Bounded Context reader works from both; the role reviewer works from the matrix, which also reports per actor which roles it occupies. |
 | `impact_analysis` | Reader | What a resource pulls with it -- used to weigh a finding, never to act on one. |
-| `text_search` | Reader | Substring search over every literal in the project, regardless of any edge -- finds a prose mention `store_check`'s `ORPHAN` hint list or `impact_analysis`'s edge-walk cannot see (e.g. a term or requirement named in an ADR's consequences, or a use case's extensions, with no backing link). Use it to check a suspicious wording (a near-identical title `adr_check` flagged, a renamed term) against the rest of the store; a hit is a candidate for the relevant reviewer, not a finding of its own. |
+| `text_search` | Reader | Substring search over every literal in the dataset, regardless of any edge -- finds a prose mention `store_check`'s `ORPHAN` hint list or `impact_analysis`'s edge-walk cannot see (e.g. a term or requirement named in an ADR's consequences, or a use case's extensions, with no backing link). Use it to check a suspicious wording (a near-identical title `adr_check` flagged, a renamed term) against the rest of the store; a hit is a candidate for the relevant reviewer, not a finding of its own. |
 
 Read-only, all of them. No tool this skill calls changes anything.
 
@@ -99,7 +99,7 @@ Read-only, all of them. No tool this skill calls changes anything.
 
 ### 1. Establish the scope
 
-Resolve the project (see "Which project"). Then read the inventory --
+Resolve the dataset (see "Which dataset"). Then read the inventory --
 `resource_list` once per resource type: `arkarch:ADR`, `arkreq:Requirement`,
 `arkreq:Constraint`, `arkreq:UseCase`, `skos:Concept`,
 `arkddd:BoundedContext`, `arkddd:ContextRelationship`, `arkact:Actor`,
@@ -120,7 +120,7 @@ their judgement lands on what the tool explicitly does not check.
 ### 3. Run the reader level, one subagent per resource type
 
 Launch them in parallel, one per type. Each briefing carries exactly four
-things, and nothing else -- five when the review targets a project other
+things, and nothing else -- five when the review targets a dataset other
 than the current directory's:
 
 - **The review rules of that type's specialist skill, quoted in full.** Quote
@@ -140,9 +140,9 @@ than the current directory's:
   traced back to its source -- the briefing asks for that working alongside
   the cell. A cell reading `ok` with no working behind it is not evidence the
   rule ran, and a rule applied by feel reliably finds nothing.
-- **The `projectAnchor`, only when one is in play.** A subagent resolves the
-  project from its own working directory exactly like any other caller, so a
-  review running against another project's anchor has to hand it over and
+- **The `datasetAnchor`, only when one is in play.** A subagent resolves the
+  dataset from its own working directory exactly like any other caller, so a
+  review running against another dataset's anchor has to hand it over and
   require it on every read call. Left out, the reviewer reads a different
   store than the one the report names it read -- and the report still looks
   complete.
@@ -159,7 +159,7 @@ table), no reviewer is launched for that type and the report says so.
 
 In this order:
 
-1. **Scope** -- which project, which resource types, how many resources each,
+1. **Scope** -- which dataset, which resource types, how many resources each,
    when.
 2. **Mechanical findings** -- per tool, as the tool reported them, `Facts` kept
    apart from `Suspicions` and from each tool's own not-checked list.

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# SessionStart hook: reports which registered arknet project (if any) the
+# SessionStart hook: reports which registered arknet dataset (if any) the
 # current directory resolves to as an anchor, so a session opened in a git
 # worktree or a second checkout notices the missing ANCHOR rather than
-# guessing it needs a new PROJECT. Separate from hooks/check-arknet-compat.sh
+# guessing it needs a new DATASET. Separate from hooks/check-arknet-compat.sh
 # on purpose -- that hook warns about server/plugin drift, this one reports
 # routing information, and the two have different reasons to repeat.
 #
@@ -61,14 +61,14 @@ curl -s -m 3 -X POST "$url" \
   -H "Mcp-Session-Id: $session_id" \
   -d '{"jsonrpc":"2.0","method":"notifications/initialized"}' -o /dev/null
 
-# project_list takes no arguments and needs no anchor header -- it is the
-# list of all registered projects and their anchors, not a lookup scoped to
+# dataset_list takes no arguments and needs no anchor header -- it is the
+# list of all registered datasets and their anchors, not a lookup scoped to
 # this directory.
 list_response=$(curl -s -m 3 -X POST "$url" \
   -H "Content-Type: application/json" \
   -H "Accept: application/json, text/event-stream" \
   -H "Mcp-Session-Id: $session_id" \
-  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"project_list","arguments":{}}}') || exit 0
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"dataset_list","arguments":{}}}') || exit 0
 
 # The server answers as one SSE frame ("data: {...}") rather than a bare
 # JSON body -- strip that framing if present, use the body as-is otherwise.
@@ -81,7 +81,7 @@ is_error=$(printf '%s' "$list_json" | jq -r '.result.isError // false' 2>/dev/nu
 list_text=$(printf '%s' "$list_json" | jq -r '.result.content[]? | select(.type=="text") | .text' 2>/dev/null)
 [ -n "$list_text" ] || exit 0
 
-# Parse project_list's line-oriented text. One line per project, stopping
+# Parse dataset_list's line-oriented text. One line per dataset, stopping
 # at the "# Unregistered datasets" section header:
 #   <label> [<anchor1> (path), <anchor2> (uuid), ...] (id: <id>) - <optional description> [...]
 # label = everything before the FIRST " [". The anchor list = between that
@@ -133,12 +133,12 @@ $list_text
 EOF
 
 if [ -n "$resolved_label" ]; then
-  context="arknet project anchor: this directory $cwd resolves to project \"$resolved_label\" -- arknet tool calls from this session read and write that project's model."
+  context="arknet dataset anchor: this directory $cwd resolves to dataset \"$resolved_label\" -- arknet tool calls from this session read and write that dataset's model."
 else
-  context="arknet project anchor: no registered arknet project has $cwd as an anchor, so arknet tool calls from this session have no project and will be rejected. If this is a git worktree or a second checkout of a project that is already registered, do NOT call project_add (it would silently create a second project, which only project_delete from another directory removes again) -- run /arknet:init, which picks between project_attach_anchor, project_adopt and project_add."
+  context="arknet dataset anchor: no registered arknet dataset has $cwd as an anchor, so arknet tool calls from this session have no dataset and will be rejected. If this is a git worktree or a second checkout of a project that already has a dataset, do NOT call dataset_add (it would silently create a second dataset, which only dataset_delete from another directory removes again) -- run /arknet:init, which picks between dataset_attach_anchor, dataset_adopt and dataset_add."
   if [ -n "$parent_anchor" ]; then
     context="$context
-A parent directory, $parent_anchor, is registered as an anchor of project \"$parent_label\" -- you may have started in a subdirectory of it."
+A parent directory, $parent_anchor, is registered as an anchor of dataset \"$parent_label\" -- you may have started in a subdirectory of it."
   fi
 fi
 

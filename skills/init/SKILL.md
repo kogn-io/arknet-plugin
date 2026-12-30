@@ -1,5 +1,5 @@
 ---
-description: "One-time onboarding of the project you are working in to arknet. Two jobs: it appends a short routing block to that project's CLAUDE.md, so every later session learns that the architecture model lives in the arknet store and not in files; and it makes the current directory resolve to the right project in the store, choosing between project_add, project_adopt and project_attach_anchor before anything is written -- a wrong choice silently creates a second project that only project_delete, called from another directory, removes again. Trigger (also DE, since the user may phrase it in German): /arknet:init, 'attach this project to arknet', 'set up arknet for this project', 'onboard this project', 'register this project with arknet', 'is this directory registered with arknet'; DE: 'dieses Projekt an arknet anbinden', 'arknet fuer dieses Projekt einrichten', 'Projekt registrieren', 'ist dieses Verzeichnis registriert'. NOT the brownfield requirements interview -- interrogating an existing codebase for requirements, use cases and glossary terms is /arknet:req-interview ('interrogate the existing codebase'), which runs after this skill. NOT a status report on what the store already holds (use /arknet:health-check). NOT a per-session step -- this runs once per project, and re-running it is safe."
+description: "One-time onboarding of the project you are working in to arknet. Two jobs: it appends a short routing block to that project's CLAUDE.md, so every later session learns that the architecture model lives in the arknet store and not in files; and it makes the current directory resolve to the right dataset in the store, choosing between dataset_add, dataset_adopt and dataset_attach_anchor before anything is written -- a wrong choice silently creates a second dataset that only dataset_delete, called from another directory, removes again. Trigger (also DE, since the user may phrase it in German): /arknet:init, 'attach this project to arknet', 'set up arknet for this project', 'onboard this project', 'register this project with arknet', 'is this directory registered with arknet'; DE: 'dieses Projekt an arknet anbinden', 'arknet fuer dieses Projekt einrichten', 'Projekt registrieren', 'ist dieses Verzeichnis registriert'. NOT the brownfield requirements interview -- interrogating an existing codebase for requirements, use cases and glossary terms is /arknet:req-interview ('interrogate the existing codebase'), which runs after this skill. NOT a status report on what the store already holds (use /arknet:health-check). NOT a per-session step -- this runs once per project, and re-running it is safe."
 ---
 
 # /arknet:init -- Onboard a Project to arknet
@@ -14,13 +14,13 @@ second:
    that the store exists. The block in the project's `CLAUDE.md` is what
    closes that gap.
 2. **The anchor.** The directory the session starts in has to resolve to the
-   right project in the store -- and there are three different tools for
-   getting there. Picking the wrong one does not fail: `project_add`
-   called from a second checkout silently creates a **second project**, and
-   the session writes into it until someone notices. `project_delete` removes
+   right dataset in the store -- and there are three different tools for
+   getting there. Picking the wrong one does not fail: `dataset_add`
+   called from a second checkout silently creates a **second dataset**, and
+   the session writes into it until someone notices. `dataset_delete` removes
    it again, but only from a session whose directory is not one of its anchors
-   -- it refuses the caller's own project -- and everything written into it
-   goes with it: there is no tool that moves resources into another project.
+   -- it refuses the caller's own dataset -- and everything written into it
+   goes with it: there is no tool that moves resources into another dataset.
 
 Dialogue discipline is `/arknet:req-interview`'s: **one question at a time,
 each with your own proposal attached**, derived from what the repository
@@ -30,63 +30,63 @@ the user decides.
 
 ## Step 1: resolve the anchor
 
-Run `project_list` first, always. It reports every registered project with
-its anchors, and below that the datasets in the store that no project claims
-yet. Compare the current working directory against both halves of that
-output, then place the situation in one of four cases. Ask the user to
-confirm which case applies -- a git worktree and a fresh clone look identical
-from inside the directory, and only the user knows which it is.
+Run `dataset_list` first, always. It reports every registered dataset with
+its anchors, and below that the unregistered datasets in the store. Compare
+the current working directory against both halves of that output, then place
+the situation in one of four cases. Ask the user to confirm which case
+applies -- a git worktree and a fresh clone look identical from inside the
+directory, and only the user knows which it is.
 
-| What `project_list` shows for this directory | The right call |
+| What `dataset_list` shows for this directory | The right call |
 |---|---|
-| An anchor of an existing project matches the current directory | Nothing to register -- go to the review below, then step 3. |
-| No matching anchor, but a listed project **is** this project, worked on from another directory (a git worktree, a second checkout, another IDE workspace) | `project_attach_anchor(anchor: "<this directory>", callerAnchor: "<one of that project's anchors, as listed>")` |
-| No matching anchor, but an **unregistered dataset** belongs to this project (data written before projects were registered, or restored from a backup) | `project_adopt(datasetId: "<id as listed>", label: "<label>")` |
-| No matching anchor, nothing to attach to and nothing to adopt | `project_add(label: "<label>", ...)` -- see step 2 |
+| An anchor of a registered dataset matches the current directory | Nothing to register -- go to the review below, then step 3. |
+| No matching anchor, but a listed dataset **is** this project's, worked on from another directory (a git worktree, a second checkout, another IDE workspace) | `dataset_attach_anchor(anchor: "<this directory>", callerAnchor: "<one of that dataset's anchors, as listed>")` |
+| No matching anchor, but an **unregistered dataset** belongs to this project (data written before datasets were registered, or restored from a backup) | `dataset_adopt(datasetId: "<id as listed>", label: "<label>")` |
+| No matching anchor, nothing to attach to and nothing to adopt | `dataset_add(label: "<label>", ...)` -- see step 2 |
 
 **Why the distinction is worth a question:** from an unregistered directory
-`project_add` and `project_adopt` both succeed, and `project_add` in the
-second row would not warn -- it would create a second, empty project
+`dataset_add` and `dataset_adopt` both succeed, and `dataset_add` in the
+second row would not warn -- it would create a second, empty dataset
 alongside the real one, and the session would then write its model into the
-wrong one. `project_attach_anchor` called without `callerAnchor` from that
-same directory fails instead, with an error that names `project_add` as one
+wrong one. `dataset_attach_anchor` called without `callerAnchor` from that
+same directory fails instead, with an error that names `dataset_add` as one
 remedy -- which is exactly how the wrong call gets made. Undoing it takes
-`project_delete` from another directory, losing whatever the session wrote
+`dataset_delete` from another directory, losing whatever the session wrote
 there, and a second, correct call from this one, so say this out loud before
 proposing a call, rather than after.
 
-**Already registered:** report the project's state as `project_list` gives
+**Already registered:** report the dataset's state as `dataset_list` gives
 it -- label, `defaultLanguage`, `languages`, description -- and offer
-`project_update` for whatever is missing. Push hardest on an absent
+`dataset_update` for whatever is missing. Push hardest on an absent
 `languages` set: it is the only thing `store_check` compares the store
-against, so a project without it gets `LANGUAGE: not checked` and the check
+against, so a dataset without it gets `LANGUAGE: not checked` and the check
 is silently off. That is not a cosmetic gap.
 
-**The anchor parameters.** `project_add`/`project_adopt` take an optional
-`anchor` (+ `anchorType`), and `project_attach_anchor`/`project_update`/
-`project_rename` an optional `callerAnchor`. Both exist for clients that
+**The anchor parameters.** `dataset_add`/`dataset_adopt` take an optional
+`anchor` (+ `anchorType`), and `dataset_attach_anchor`/`dataset_update`/
+`dataset_rename` an optional `callerAnchor`. Both exist for clients that
 cannot supply their own origin directory. Claude Code does supply it, so
 **omit them** -- with one exception that is the whole point of the second
-row: `project_attach_anchor` finds the project to extend through the
+row: `dataset_attach_anchor` finds the dataset to extend through the
 *caller's* anchor, and from a worktree the caller's anchor is the very
 directory that is not registered yet. So from the new directory the call
 needs both `anchor` (the new directory) **and** `callerAnchor` (an anchor
-the project already has, copied from `project_list`). Without
-`callerAnchor` it fails as "not registered with any project".
+the dataset already has, copied from `dataset_list`). Without
+`callerAnchor` it fails as "not registered with any dataset".
 
 ## Step 2: the fields
 
-Only for `project_add` and for a `project_update` filling gaps. One question
+Only for `dataset_add` and for a `dataset_update` filling gaps. One question
 per field, proposal attached, in this order:
 
-- **`label`** -- the project's cross-project-unique, human-readable name.
-  Propose the repository or directory name (`basename` of the working
-  directory, or the git remote's repository name), not the README's prose
-  title.
+- **`label`** -- the dataset's human-readable name, unique across all
+  datasets. Propose the repository or directory name (`basename` of the
+  working directory, or the git remote's repository name), not the README's
+  prose title.
 - **`defaultLanguage`** -- a BCP-47 tag, the fallback for calls and reads that
   name no language of their own. Propose the language the repository's own
   documentation is written in.
-- **`languages`** -- the set of languages the project **undertakes to
+- **`languages`** -- the set of languages the dataset **undertakes to
   maintain** its model in. This is a commitment, not a fallback: it is what
   `store_check` checks against. Propose the languages the repository's docs
   actually use today (one is a perfectly good answer), and say what declaring
@@ -102,7 +102,7 @@ per field, proposal attached, in this order:
 Append the block in [`routing-block.md`](routing-block.md), next to this
 file, to the project's `CLAUDE.md`, creating the file if it does not exist.
 Read that file and write its whole content **verbatim**, markers included,
-in English, whatever the project's `defaultLanguage` is -- the reader is
+in English, whatever the dataset's `defaultLanguage` is -- the reader is
 Claude Code, not a human. Do not retype the block from memory or from an
 older copy: that file is the single source, and a `SessionStart` hook
 compares the block in the project against it (see "Stale block" below).
@@ -159,10 +159,10 @@ A hand-edited block counts as out of date too: project-specific rules go in
 
 A write through `submit` can name the actor it comes from, so that
 `resource_history` shows who or what wrote each version. This is optional;
-offer it once, after the project resolves, and never as a precondition of
+offer it once, after the directory resolves, and never as a precondition of
 anything else.
 
-- The value is the business code of an actor in **this project's own actor
+- The value is the business code of an actor in **this dataset's own actor
   register** (`ACTOR-3`). Look the candidates up with `resource_list` on
   `arkact:Actor` and propose one from what the user says (the user, a named
   agent). **Never guess a code, and never create an actor just to have one to
@@ -176,7 +176,7 @@ anything else.
   answer.
 - **No header, no second server entry.** Do not put an `X-Arknet-Actor`
   header into the plugin's own `.mcp.json` -- a code counts only in the
-  project that assigned it -- and do not register the daemon a second time in
+  dataset that assigned it -- and do not register the daemon a second time in
   a project-local MCP configuration just to carry the header: that gives the
   session two full tool sets, and every write through the plugin's server
   stays unattributed anyway.
@@ -184,8 +184,8 @@ anything else.
 ## Running it again
 
 Safe by design, and the normal way to fix an incomplete registration: step 1
-reports the resolved project instead of registering anything, step 2 becomes
-a `project_update` offer for the fields still empty, step 3 replaces the
+reports the resolved dataset instead of registering anything, step 2 becomes
+a `dataset_update` offer for the fields still empty, step 3 replaces the
 marked block with the current wording (unless it belongs to another
 edition). Nothing is duplicated and nothing is
 overwritten outside the markers.
@@ -194,11 +194,10 @@ overwritten outside the markers.
 
 - **No model content.** This skill never submits a document that creates
   or changes a requirement, use case, term, decision or any other model
-  resource. Once the project
-  resolves and the block is in place, hand off to `/arknet:req-interview`
+  resource. Once the directory resolves and the block is in place, hand off to `/arknet:req-interview`
   ("interrogate the existing codebase" for a brownfield project, or an idea
   in a sentence for a greenfield one).
-- **No renaming as a side effect.** `project_rename` changes a label the user
+- **No renaming as a side effect.** `dataset_rename` changes a label the user
   is unhappy with and nothing else; it is not part of the onboarding flow and
   is never called to "tidy up" a label the user did not complain about.
 - **Not a status report.** What the store already contains, and whether it is

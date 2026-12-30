@@ -15,8 +15,8 @@ a return channel does.
 
 **What stays exactly as in dialogue mode:**
 
-- The precondition: the project must resolve to a project in the store
-  (`project_list`). No match -> stop, write nothing, and hand back pointing
+- The precondition: the project must resolve to a dataset in the store
+  (`dataset_list`). No match -> stop, write nothing, and hand back pointing
   at `/arknet:init` -- guessing a registration call is exactly as wrong here
   as in dialogue mode.
 - Everything resolvable by research, the store, or the project's own
