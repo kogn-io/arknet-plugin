@@ -823,7 +823,7 @@ client software the MCP handshake named (`clientInfo`).
   other file. `/arknet:init` can look the code up as an optional step.
 - The server also reads an `X-Arknet-Actor` header (the parameter wins for
   one call). That is a service option the plugin does not use: its
-  `.mcp.json` applies to every dataset, and carrying the header from a
+  `.mcp.json` applies to every project, and carrying the header from a
   project-local configuration means registering the daemon a second time --
   two full tool sets in one session.
 - The code is self-reported and verified by nobody, like the anchor.

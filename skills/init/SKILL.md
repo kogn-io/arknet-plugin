@@ -40,7 +40,7 @@ directory, and only the user knows which it is.
 | What `dataset_list` shows for this directory | The right call |
 |---|---|
 | An anchor of a registered dataset matches the current directory | Nothing to register -- go to the review below, then step 3. |
-| No matching anchor, but a listed dataset **is** this project's, worked on from another directory (a git worktree, a second checkout, another IDE workspace) | `dataset_attach_anchor(anchor: "<this directory>", callerAnchor: "<one of that dataset's anchors, as listed>")` |
+| No matching anchor, but a listed dataset **belongs to** this project, registered from another directory (a git worktree, a second checkout, another IDE workspace) | `dataset_attach_anchor(anchor: "<this directory>", callerAnchor: "<one of that dataset's anchors, as listed>")` |
 | No matching anchor, but an **unregistered dataset** belongs to this project (data written before datasets were registered, or restored from a backup) | `dataset_adopt(datasetId: "<id as listed>", label: "<label>")` |
 | No matching anchor, nothing to attach to and nothing to adopt | `dataset_add(label: "<label>", ...)` -- see step 2 |
 
@@ -194,7 +194,8 @@ overwritten outside the markers.
 
 - **No model content.** This skill never submits a document that creates
   or changes a requirement, use case, term, decision or any other model
-  resource. Once the directory resolves and the block is in place, hand off to `/arknet:req-interview`
+  resource. Once the directory resolves and the block is in place, hand off
+  to `/arknet:req-interview`
   ("interrogate the existing codebase" for a brownfield project, or an idea
   in a sentence for a greenfield one).
 - **No renaming as a side effect.** `dataset_rename` changes a label the user
